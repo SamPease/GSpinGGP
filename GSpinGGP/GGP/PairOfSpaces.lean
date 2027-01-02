@@ -2,7 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.OuterTensorAssoc
+import GSpinGGP.GGP.OuterTensorComap
 import GSpinGGP.GGP.GLLift
 import GSpinGGP.GGP.GSpinIsomAut
 
@@ -14,7 +14,6 @@ dimension.  In an induction on parabolic subgroups the larger of the two spaces 
 smaller one (Thesis §9.3: "admissible up to permutation").  So for two nondegenerate spaces `X`, `Y`
 we say that `c` *presents* `{X, Y}` if `W`, `V` are isometric to `X`, `Y` in one of the two orders.
 
-* `UnitaryRep.swap`: exchange of two factors;
 * `Presents c QX QY e`: `c` presents `{X, Y}`, and `e` is the isomorphism of groups given by the
   isometries;
 * `exists_presents_iff`: `{X, Y}` is presented by some datum if and only if
@@ -31,13 +30,7 @@ open Module QuadraticMap Topology
 
 namespace GSpinGGP
 
-/-! ## 1. Exchange of two factors -/
-
-/-- The representation `(b, a) ↦ ρ(a, b)` of `B × A`. -/
-abbrev UnitaryRep.swap {A B : Type} [Group A] [TopologicalSpace A] [Group B] [TopologicalSpace B]
-    (ρ : UnitaryRep (A × B)) : UnitaryRep (B × A) := ρ.comapCME (swapCME B A)
-
-/-! ## 2. Pairs of spaces up to hyperbolic planes -/
+/-! ## 1. Pairs of spaces up to hyperbolic planes -/
 
 section Algebra
 
@@ -108,38 +101,9 @@ theorem isOddPair_hyp_iff {A : QuadraticForm K X} {B : QuadraticForm K Y} {B' : 
     exact ⟨ν, a, n + b, hν,
       c1.trans (c2.trans (c3.trans (c4.trans (c5.trans (c6.trans c7)))))⟩
 
-omit [FiniteDimensional K Y'] in
-/-- `V ≅ H^n ⊥ Ṽ` for a hyperbolic frame of `n` pairs with complement `Ṽ`. -/
-theorem IsHypFrame.equivalent_hypForm_prod {Q : QuadraticForm K Y} {Q' : QuadraticForm K Y'}
-    {j : Q' →qᵢ Q} {n : ℕ} {e f : Fin n → Y} (hQ : IsNondeg Q) (hQ' : IsNondeg Q')
-    (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f) :
-    Q.Equivalent ((hypForm K n).prod Q') := by
-  have := FiniteDimensional.of_injective j.toLinearMap (injective_of_isNondeg j hQ')
-  have hn : finrank K ↥(Submodule.span K (Set.range e)) = n := by
-    rw [finrank_span_eq_card hF.linearIndependent_e, Fintype.card_fin]
-  have h := equivalent_hypForm_prod_of_isometry_orthogonal Q hQ _ hF.isTotallyIsotropic_span_e hQ' j
-    (fun x z hz => by
-      rw [polar_comm, polar_eq_two_mul_bform, LinearMap.BilinForm.mem_orthogonal_iff.1
-        (mem_orthogonal_span_range_iff.2 (hF.polar_map_e x)) z hz, mul_zero])
-    (by rw [hn, ← hF.finrank_add,
-      LinearMap.finrank_range_of_inj (injective_of_isNondeg j hQ')])
-  rwa [hn] at h
-
-omit [FiniteDimensional K Y] [FiniteDimensional K Y'] in
-/-- The space of a hyperbolic frame is nondegenerate if the complement is. -/
-theorem IsHypFrame.isNondeg {Q : QuadraticForm K Y} {Q' : QuadraticForm K Y'}
-    {j : Q' →qᵢ Q} {n : ℕ} {e f : Fin n → Y}
-    (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f) (hQ' : IsNondeg Q') : IsNondeg Q := by
-  refine (isNondeg_iff Q).2 fun x hx => ?_
-  have hp : ∀ y, polar Q x y = 0 := fun y => by rw [polar_eq_two_mul_bform, hx, mul_zero]
-  obtain ⟨y, rfl⟩ := (hF.mem_iff x).2 fun i => ⟨hp _, hp _⟩
-  change j y = 0
-  rw [(isNondeg_iff Q').1 hQ' y fun z => by rw [← bform_isometry j]; exact hx _]
-  exact map_zero j
-
 end Algebra
 
-/-! ## 3. Data presenting a pair of spaces -/
+/-! ## 2. Data presenting a pair of spaces -/
 
 section Presents
 
@@ -185,14 +149,8 @@ theorem exists_continuousMulEquiv_of_isometryEquiv (c : GGPData F) (a : c.QW.Iso
         GSpin.map b.toIsometry c.nondeg_QV (c.snd g)) := by
   have hX := isNondeg_of_isometryEquiv a c.nondeg
   have hY := isNondeg_of_isometryEquiv b c.nondeg_QV
-  let E := c.pairEquiv.toMulEquiv.symm.trans
-    ((GSpin.mapEquiv c.nondeg hX a).prodCongr (GSpin.mapEquiv c.nondeg_QV hY b))
-  refine ⟨{ E with
-    continuous_toFun := ((GSpin.continuous_map a.toIsometry c.nondeg).comp c.continuous_fst).prodMk
-      ((GSpin.continuous_map b.toIsometry c.nondeg_QV).comp c.continuous_snd)
-    continuous_invFun := c.continuous_pair.comp
-      ((GSpin.continuous_map a.symm.toIsometry hX).prodMap
-        (GSpin.continuous_map b.symm.toIsometry hY)) }, fun _ => rfl⟩
+  exact ⟨c.pairEquiv.symm.trans
+    ((GSpin.mapCME c.nondeg hX a).prodCongr (GSpin.mapCME c.nondeg_QV hY b)), fun _ => rfl⟩
 
 /-- `{X, Y}` is presented by a datum if `Y ≅ X ⊥ Z_{s,ν}`. -/
 theorem exists_presents_of_splitOdd (hX : IsNondeg QX) {s : ℕ} {ν : F} (hν : ν ≠ 0)

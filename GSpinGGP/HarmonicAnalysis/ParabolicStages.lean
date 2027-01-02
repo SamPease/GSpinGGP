@@ -2,7 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.OuterTensorAssoc
+import GSpinGGP.Foundations.OuterTensorRep
 import GSpinGGP.HarmonicAnalysis.ParabolicQuotient
 
 /-!
@@ -53,9 +53,8 @@ variable {G A A' N C C' : Type u}
   [SecondCountableTopology C'] [MeasurableSpace C'] [BorelSpace C']
   [(haar : Measure C').IsMulRightInvariant]
   [Group A'] [TopologicalSpace A']
-  [(haar : Measure (A × C')).IsMulRightInvariant] [(haar : Measure (C × N)).IsMulRightInvariant]
 
-omit [(haar : Measure (A × C')).IsMulRightInvariant] [(haar : Measure A).IsMulRightInvariant]
+omit [(haar : Measure A).IsMulRightInvariant]
   [IsTopologicalGroup A] [LocallyCompactSpace A] [T2Space A] [SecondCountableTopology A]
   [MeasurableSpace A] [BorelSpace A] in
 /-- `i_{R''}(i_B(β) ⊠ ρ)` as one induction, from the composite of `R''` and `B`. -/
@@ -67,8 +66,8 @@ private theorem ind_ind_outerTensor_isEquivalent (R'' : ParQuot G (N × C)) (B :
     (R''.ind ((B.ind β).outerTensor ρ)).IsEquivalent
       (((R''.postEquiv (swapCME N C)).comp (B.prodLeft C) I hI).ind
         (ρ.outerTensor β)) := by
-  obtain ⟨U, hU⟩ := (isOuterTensor_outerTensor (B.ind β) ρ).exists_comm
-    (isOuterTensor_outerTensor ρ (B.ind β))
+  have := isMulRightInvariant_haar_prod (G := C) (H := N)
+  obtain ⟨U, hU⟩ := (B.ind β).outerTensor_comm ρ
   have h1 : (R''.ind ((B.ind β).outerTensor ρ)).IsEquivalent
       ((R''.postEquiv (swapCME N C)).ind (ρ.outerTensor (B.ind β))) :=
     R''.ind_isEquivalent (R''.postEquiv (swapCME N C)) rfl (τ' := ρ.outerTensor (B.ind β)) U
@@ -91,6 +90,7 @@ theorem ind_outerTensor_ind_isEquivalent (R : ParQuot G (A × C')) (R' : ParQuot
     (μ' : UnitaryRep A) (μ : UnitaryRep A') (ρ : UnitaryRep C) :
     (R.ind (μ'.outerTensor (R'.ind (μ.outerTensor ρ)))).IsEquivalent
       (R''.ind ((B.ind (μ'.outerTensor μ)).outerTensor ρ)) := by
+  have := isMulRightInvariant_haar_prod (G := A) (H := C')
   have hI₁ : ∀ g, g ∈ I.P ↔ ∃ h : g ∈ R.P, R.q ⟨g, h⟩ ∈ (R'.prodLeft A).P := fun g =>
     (hI g).trans ⟨fun ⟨h, h'⟩ => ⟨h, trivial, h'⟩, fun ⟨h, h'⟩ => ⟨h, h'.2⟩⟩
   have hI₂ : ∀ g, g ∈ I.P ↔ ∃ h : g ∈ (R''.postEquiv (swapCME N C)).P,
@@ -101,11 +101,8 @@ theorem ind_outerTensor_ind_isEquivalent (R : ParQuot G (A × C')) (R' : ParQuot
   refine h1.trans (UnitaryRep.IsEquivalent.trans ?_
     (ind_ind_outerTensor_isEquivalent R'' B I hI₂ (μ'.outerTensor μ) ρ).symm)
   -- `μ' ⊠ (μ ⊠ ρ) = (μ' ⊠ μ) ⊠ ρ = ρ ⊠ (μ' ⊠ μ)`
-  obtain ⟨U₁, hU₁⟩ := (isOuterTensor_outerTensor μ ρ).exists_assoc
-    (isOuterTensor_outerTensor μ' (μ.outerTensor ρ)) (isOuterTensor_outerTensor μ' μ)
-    (isOuterTensor_outerTensor (μ'.outerTensor μ) ρ)
-  obtain ⟨U₂, hU₂⟩ := (isOuterTensor_outerTensor (μ'.outerTensor μ) ρ).exists_comm
-    (isOuterTensor_outerTensor ρ (μ'.outerTensor μ))
+  obtain ⟨U₁, hU₁⟩ := μ'.outerTensor_assoc μ ρ
+  obtain ⟨U₂, hU₂⟩ := (μ'.outerTensor μ).outerTensor_comm ρ
   refine ind_isEquivalent (R.comp (R'.prodLeft A) I hI₁)
     ((R''.postEquiv (swapCME N C)).comp (B.prodLeft C) I hI₂) rfl
     (τ := μ'.outerTensor (μ.outerTensor ρ))

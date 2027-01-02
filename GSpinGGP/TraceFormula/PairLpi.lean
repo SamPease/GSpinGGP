@@ -64,11 +64,8 @@ theorem Presents.exists_isometryEquiv (h₁ : Presents c₁ QX QY e₁) (h : Pre
     ∃ (a : c₁.QW.IsometryEquiv c.QW) (b : c₁.QV.IsometryEquiv c.QV), ∀ g,
       e (c.pair (GSpin.map a.toIsometry c₁.nondeg (c₁.fst g),
         GSpin.map b.toIsometry c₁.nondeg_QV (c₁.snd g))) = e₁ g := by
-  have hd : ∀ d : GGPData F, finrank F d.V = finrank F (Fin d.m → F) + (2 * d.r + 1) := fun d => by
-    change finrank F ((Fin d.m → F) × (Fin (2 * d.r + 1) → F)) = _
-    rw [finrank_prod, finrank_fin_fun F (n := 2 * d.r + 1)]
-  have hc := hd c
-  have hc₁ := hd c₁
+  have hc := c.finrank_V
+  have hc₁ := c₁.finrank_V
   rcases h₁ with ⟨a₁, b₁, h₁⟩ | ⟨a₁, b₁, h₁⟩ <;> rcases h with ⟨a, b, h⟩ | ⟨a, b, h⟩
   · refine ⟨a₁.trans a.symm, b₁.trans b.symm, fun g => ?_⟩
     rw [h, h₁, GGPData.fst_pair, GGPData.snd_pair, map_trans_symm, map_trans_symm]

@@ -148,16 +148,7 @@ private theorem exists_sq_mul_eq {r : ℕ} {ν ν' : F} (hν : ν ≠ 0) (hν' :
   obtain ⟨e⟩ := h
   obtain ⟨e₀⟩ := witt_cancellation (hypForm F r) (splitOddForm 0 ν) (splitOddForm 0 ν')
     ⟨(splitOddIso r hν).trans (e.trans (splitOddIso r hν').symm)⟩
-  have h1 := e₀.map_app (fun _ => 1)
-  rw [splitOddForm_zero_apply', splitOddForm_zero_apply'] at h1
-  refine ⟨e₀ (fun _ => 1) 0, fun h0 => hν ?_, ?_⟩
-  · have h2 : e₀ (fun _ => 1) = e₀ 0 := by
-      refine Eq.trans ?_ (map_zero e₀.toLinearEquiv).symm
-      funext i
-      rw [Subsingleton.elim (α := Fin 1) i 0]
-      exact h0
-    exact absurd (congrFun (e₀.toLinearEquiv.injective h2) 0) one_ne_zero
-  · linear_combination -h1
+  exact exists_sq_mul_of_splitOddForm_zero_equiv hν' e₀
 
 /-- The isometry `z_i ↦ t^{2i+1} z'_i` of `splitOddForm r (t² ν')` with `splitOddForm r ν'`. -/
 private def zScale (r : ℕ) {ν ν' t : F} (ht : t ≠ 0) (h : ν = t ^ 2 * ν') :
@@ -283,7 +274,8 @@ private theorem exists_ggpIso_det_eq_one (a : d.QW.IsometryEquiv d'.QW)
 
 /-- **Isometries of `W` and of `V`, not assumed compatible, come from an isomorphism of GGP triples
 and conjugation in `G'(F)`** (Thesis §9.3: the triple of a Levi subgroup is well defined up to
-conjugation). -/
+conjugation).  Stated over a `p`-adic field because `GGPIso` is; the argument is algebraic and the
+statement is the same over `ℝ` and `ℂ`. -/
 theorem exists_ggpIso_conj_of_isometryEquiv (a : d.QW.IsometryEquiv d'.QW)
     (b : d.QV.IsometryEquiv d'.QV) :
     ∃ (Φ : GGPIso d d') (x : ↥d'.G), ∀ g : ↥d.G,

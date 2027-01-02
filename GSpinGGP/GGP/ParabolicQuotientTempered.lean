@@ -8,15 +8,13 @@ import GSpinGGP.Foundations.OpenQuotientSection
 import GSpinGGP.Foundations.RegularQuotient
 
 /-!
-# Temperedness and central action of representations induced from a Levi quotient
+# Temperedness of representations induced from a Levi quotient
 
 For `R : ParQuot G M`, that is a cocompact `P ⊆ G` with an open projection `q : P → M`:
 
 * `ParQuot.weaklyContainedIn_ind`: if `τ` is weakly contained in the regular representation of `M`
   and `1` is weakly contained in the regular representation of `ker q`, then `R.ind τ` is weakly
-  contained in the regular representation of `G`;
-* `ParQuot.ind_rho_eq_smul_of_mem_center`: a central element `a ∈ P` which acts on `τ` through `q`
-  by a scalar acts on `R.ind τ` by the same scalar.
+  contained in the regular representation of `G`.
 
 Unified: no field occurs.
 -/
@@ -61,13 +59,6 @@ theorem weaklyContainedIn_ind [IsTopologicalGroup M] [LocallyCompactSpace M] [T2
     (h2.of_isometry (π' := τ.comap R.q R.isOpenQuotientMap_q.continuous) LinearIsometry.id
       fun p v => ?_)
   exact congrArg (fun m => τ.ρ m v) (he p).symm
-
-/-- A central element `a ∈ P` which acts on `τ ∘ q` by a scalar acts on `R.ind τ` by the same
-scalar. -/
-theorem ind_rho_eq_smul_of_mem_center (R : ParQuot G M) {τ : UnitaryRep M} {a : G}
-    (ha : a ∈ Subgroup.center G) (haP : a ∈ R.P) {z : ℂ} (h : τ.ρ (R.q ⟨a, haP⟩) = z • 1) :
-    (R.ind τ).ρ a = z • 1 :=
-  unitaryInd_rho_eq_smul_of_mem_center R.toIwasawaDecomp _ ha haP h
 
 end ParQuot
 

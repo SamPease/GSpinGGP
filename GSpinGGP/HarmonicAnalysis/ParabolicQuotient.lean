@@ -10,7 +10,8 @@ import GSpinGGP.HarmonicAnalysis.UnitaryIndRegular
 # Induction from the quotient of a cocompact subgroup
 
 `ParQuot G M` is a closed subgroup `P` of `G` with a compact subgroup `K` such that `G = P K`, and
-an open surjective homomorphism `q : P → M`: for a parabolic subgroup, `M` is the Levi quotient.
+a continuous open surjective homomorphism `q : P → M`: for a parabolic subgroup, `M` is the
+Levi quotient.
 `R.ind τ` is the normalized induction of `τ ∘ q`.  The Levi quotient is allowed to be any group with
 a map `q`, so that towers of inductions can be compared without identifying iterated quotients:
 
@@ -18,6 +19,8 @@ a map `q`, so that towers of inductions can be compared without identifying iter
 * `ParQuot.ind_ind_isEquivalent`, `ParQuot.ind_comp_isEquivalent`: induction in stages, the second
   for the composite `ParQuot.comp`;
 * `ParQuot.ind_comap_isEquivalent`: transport along an isomorphism of `G`;
+* `ParQuot.ind_rho_eq_smul_of_mem_center`: a central element `a ∈ P` which acts on `τ` through `q`
+  by a scalar acts on `R.ind τ` by the same scalar;
 * `ParQuot.exists_isOuterTensor_ind`: `i(μ ⊠ τ) = μ ⊠ i(τ)`.
 
 Unified: no field occurs.
@@ -31,8 +34,8 @@ namespace GSpinGGP
 
 universe u
 
-/-- A closed subgroup `P ⊆ G`, cocompact by an Iwasawa decomposition `G = P K`, with an open
-surjective homomorphism `q : P → M`. -/
+/-- A closed subgroup `P ⊆ G`, cocompact by an Iwasawa decomposition `G = P K`, with a
+continuous open surjective homomorphism `q : P → M`. -/
 structure ParQuot (G M : Type u) [Group G] [TopologicalSpace G] [Group M] [TopologicalSpace M]
     extends IwasawaDecomp G where
   /-- the projection to the Levi quotient -/
@@ -90,6 +93,13 @@ theorem ind_comap_isEquivalent (R : ParQuot G M) (R' : ParQuot G' M') (e : G ≃
   refine UnitaryRep.IsEquivalent.trans ?_ (unitaryInd_comapCME R.toIwasawaDecomp e _).symm
   exact unitaryInd_isEquivalent_of_isEquivalent _
     ⟨U, fun p v => hU p p.2 ((hP _).1 p.2) v⟩
+
+/-- A central element `a ∈ P` which acts on `τ ∘ q` by a scalar acts on `R.ind τ` by the same
+scalar. -/
+theorem ind_rho_eq_smul_of_mem_center (R : ParQuot G M) {τ : UnitaryRep M} {a : G}
+    (ha : a ∈ Subgroup.center G) (haP : a ∈ R.P) {z : ℂ} (h : τ.ρ (R.q ⟨a, haP⟩) = z • 1) :
+    (R.ind τ).ρ a = z • 1 :=
+  unitaryInd_rho_eq_smul_of_mem_center R.toIwasawaDecomp _ ha haP h
 
 section Stages
 

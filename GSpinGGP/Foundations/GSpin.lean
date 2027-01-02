@@ -1,5 +1,6 @@
 import Mathlib
 import GSpinGGP.Foundations.Determinant
+import GSpinGGP.Foundations.LocalGroups
 import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.Basic
 import TauCeti.Topology.Algebra.CliffordAlgebra.Basic
 import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
@@ -3662,6 +3663,10 @@ abbrev QZ : QuadraticForm K d.Z := splitOddForm d.r (d.ν : K)
 /-- `V = W ⊕^⊥ Z` (Thesis §5.2). -/
 abbrev V : Type _ := (Fin d.m → K) × (Fin (2 * d.r + 1) → K)
 
+/-- `dim V = dim W + (2r + 1)`. -/
+theorem finrank_V : Module.finrank K d.V = Module.finrank K (Fin d.m → K) + (2 * d.r + 1) := by
+  rw [Module.finrank_prod, Module.finrank_fin_fun K (n := 2 * d.r + 1)]
+
 /-- The form on `V = W ⊕^⊥ Z`. -/
 abbrev QV : QuadraticForm K d.V := d.QW.prod d.QZ
 
@@ -4913,7 +4918,68 @@ theorem GSpin.continuous_map {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V
   continuous_induced_rng.2 ((Units.continuous_map (IsModuleTopology.continuous_of_linearMap
     (CliffordAlgebra.map f).toLinearMap)).comp continuous_subtypeVal)
 
+/-- **Isomorphism `GSpin(Q₁) ≃* GSpin(Q₂)` induced by an isometry `e : Q₁.IsometryEquiv Q₂`**
+(groups as in Thesis §5.1.2, p. 74; functoriality of the Clifford algebra). -/
+def GSpin.mapEquiv {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [Module.Finite K V₁]
+    [AddCommGroup V₂] [Module K V₂] [Module.Finite K V₂]
+    {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
+    (h₁ : IsNondeg Q₁) (h₂ : IsNondeg Q₂) (e : Q₁.IsometryEquiv Q₂) :
+    GSpin Q₁ ≃* GSpin Q₂ where
+  toFun := GSpin.map e.toIsometry h₁
+  invFun := GSpin.map e.symm.toIsometry h₂
+  left_inv g := GSpin.map_symm_map e h₁ h₂ g
+  right_inv g := GSpin.map_symm_map e.symm h₂ h₁ g
+  map_mul' := map_mul (GSpin.map e.toIsometry h₁)
+
+@[simp] theorem GSpin.mapEquiv_symm {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁]
+    [Module.Finite K V₁] [AddCommGroup V₂] [Module K V₂] [Module.Finite K V₂]
+    {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
+    (h₁ : IsNondeg Q₁) (h₂ : IsNondeg Q₂) (e : Q₁.IsometryEquiv Q₂) :
+    (GSpin.mapEquiv h₁ h₂ e).symm = GSpin.mapEquiv h₂ h₁ e.symm := rfl
+
+@[simp] theorem GSpin.coe_mapEquiv {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁]
+    [Module.Finite K V₁] [AddCommGroup V₂] [Module K V₂] [Module.Finite K V₂]
+    {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
+    (h₁ : IsNondeg Q₁) (h₂ : IsNondeg Q₂) (e : Q₁.IsometryEquiv Q₂) (g : GSpin Q₁) :
+    (((GSpin.mapEquiv h₁ h₂ e g : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂)) =
+      CliffordAlgebra.equivOfIsometry e (((g : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁)) :=
+  rfl
+
+/-- `GSpin.mapEquiv` is an isomorphism of topological groups. -/
+def GSpin.mapCME {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [Module.Finite K V₁]
+    [AddCommGroup V₂] [Module K V₂] [Module.Finite K V₂]
+    {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
+    (h₁ : IsNondeg Q₁) (h₂ : IsNondeg Q₂) (e : Q₁.IsometryEquiv Q₂) :
+    GSpin Q₁ ≃ₜ* GSpin Q₂ where
+  toMulEquiv := GSpin.mapEquiv h₁ h₂ e
+  continuous_toFun := GSpin.continuous_map e.toIsometry h₁
+  continuous_invFun := GSpin.continuous_map e.symm.toIsometry h₂
+
 end MapContinuous
+
+/-! ### Topology of `GSpin(Q)` over a local field -/
+
+section LocalFieldTopology
+
+variable {F : Type*} [NontriviallyNormedField F] {X : Type*} [AddCommGroup X] [Module F X]
+  [FiniteDimensional F X]
+
+theorem GSpin.locallyCompactSpace [LocalField F] (Q : QuadraticForm F X) :
+    LocallyCompactSpace ↥(GSpin Q) :=
+  subgroup_locallyCompactSpace_of_isClosed F _ _ (isClosed_GSpin Q)
+
+theorem GSpin.isTopologicalGroup [LocalField F] (Q : QuadraticForm F X) :
+    IsTopologicalGroup ↥(GSpin Q) :=
+  subgroup_isTopologicalGroup F _ _
+
+theorem GSpin.secondCountableTopology [LocalField F] (Q : QuadraticForm F X) :
+    SecondCountableTopology ↥(GSpin Q) :=
+  subgroup_secondCountableTopology F _ _
+
+theorem GSpin.t2Space [LocalField F] (Q : QuadraticForm F X) : T2Space ↥(GSpin Q) :=
+  subgroup_t2Space F _ _
+
+end LocalFieldTopology
 
 /-! ## Whittaker data (Thesis §4.4) -/
 

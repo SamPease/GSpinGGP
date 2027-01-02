@@ -1,5 +1,4 @@
 import GSpinGGP.Foundations.LocalGroups
-import GSpinGGP.Foundations.OuterTensorAssoc
 import GSpinGGP.Foundations.ScalarTraceCommutant
 import GSpinGGP.Foundations.WeylDiscAlgHom
 import GSpinGGP.Foundations.ValueGroup
@@ -848,6 +847,7 @@ import GSpinGGP.Literature.GLParabolicInduction
 import GSpinGGP.Sanity.OuterTensorRep
 import GSpinGGP.Sanity.LpiComparison
 import GSpinGGP.Sanity.MirabolicComparison
+import GSpinGGP.Sanity.InducedLpi
 import GSpinGGP.TraceFormula.MirabolicConvergence
 import GSpinGGP.TraceFormula.MirabolicExpansion
 import GSpinGGP.TraceFormula.MirabolicInduction

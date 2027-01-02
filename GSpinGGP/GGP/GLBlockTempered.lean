@@ -47,8 +47,7 @@ theorem isTempered_blockInd [PAdicField F]
       (isClosed_unitriangularSubgroup _) ?_ hτ.2⟩
   · change (μ'.outerTensor μ).ρ (B.q p) = 1
     rw [(hB.q_eq_one_iff p).2 hp, map_one]
-  · exact (isTempered_comapCME_iff
-      (hB.leviEquiv (leviSubgroup_le_blockTriangularGroup.trans hJ.ge)) _).2 hτ
+  · exact (isTempered_comapCME_iff hB.leviEquiv _).2 hτ
   · intro h
     exact @isCoeffLimit_one_unitriangularSubgroup F _ _ _ _ _ (blockIndex a c) B.P
       ((unitriangularSubgroup_le_blockTriangularGroup _).trans hJ.ge) h Subtype.instMeasurableSpace

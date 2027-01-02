@@ -19,7 +19,6 @@ glued frame `e, e'` has `GL_{n+k+2}` in its Levi quotient, and
 
 where `μ' × μ` is induced from the block upper triangular matrices.
 
-* `GSpin.modularCharacter_eq_one`: `GSpin(Q)` is unimodular, for every nondegenerate `Q`;
 * `ind_ind_frame_isEquivalent_of_isCompact`: the formula over every local field, given a compact
   `K` with `GSpin(Y) = (P ∩ P'') K`, where `P`, `P''` are the stabilizers of `⟨e⟩`, `⟨e, e'⟩`;
 * `ind_ind_frame_isEquivalent`: the formula over a `p`-adic field, where `K` exists.
@@ -40,26 +39,12 @@ variable {X Y Y' Y'' : Type} [AddCommGroup X] [Module F X] [FiniteDimensional F 
 attribute [local instance] GSpin.locallyCompactSpace GSpin.isTopologicalGroup
   GSpin.secondCountableTopology GSpin.t2Space
 
-/-! ## 1. Unimodularity -/
-
-/-- **`GSpin(Q)` is unimodular** for a nondegenerate `Q`.  Unified: every local field. -/
-theorem GSpin.modularCharacter_eq_one [LocalField F] {Q : QuadraticForm F X} (hQ : IsNondeg Q)
-    (g : ↥(GSpin Q)) : modularCharacter g = 1 := by
-  -- the datum with `W = X` in coordinates
-  let t := LeviAux.transportIso Q (Module.finBasis F X).equivFun
-  let d : GGPData F := ⟨_, _, LeviAux.isNondeg_of_isometryEquiv t hQ, 0, 1⟩
-  let E : ↥(GSpin Q) ≃ₜ* ↥(GSpin d.QW) :=
-    { GSpin.mapEquiv hQ d.nondeg t with
-      continuous_toFun := GSpin.continuous_map t.toIsometry hQ
-      continuous_invFun := GSpin.continuous_map t.symm.toIsometry d.nondeg }
-  exact (E.modularCharacter_apply g).symm.trans (d.modularCharacter_GSpin_eq_one _)
-
-/-! ## 2. Stages over a local field -/
+/-! ## 1. Stages over a local field -/
 
 section Stages
 
 variable [LocalField F] {QX : QuadraticForm F X} {QY : QuadraticForm F Y} {QY' : QuadraticForm F Y'}
-  {QY'' : QuadraticForm F Y''} {hQY : IsNondeg QY} {hQY' : IsNondeg QY'} {hQY'' : IsNondeg QY''}
+  {QY'' : QuadraticForm F Y''} {hQY'' : IsNondeg QY''}
   {j : QY' →qᵢ QY} {n : ℕ} {e f : Fin (n + 1) → Y}
   {hF : IsHypFrame QY (LinearMap.range j.toLinearMap) e f}
   {j' : QY'' →qᵢ QY'} {k : ℕ} {e' f' : Fin (k + 1) → Y'}
@@ -93,13 +78,16 @@ variable
 
 omit [FiniteDimensional F X] in
 /-- The two projections `P ∩ P'' → GL_{n+1} × GL_{k+1} × (GSpin(X) × GSpin(Y''))` agree. -/
-private theorem frame_q_eq (hR : IsFrameProj hQY hQY' hF R) (hR' : IsFrameProj hQY' hQY'' hF' R')
-    (hR'' : IsFrameProj (n := n + 1 + k) hQY hQY'' (isHypFrame_append_succ hF hF') R'')
+private theorem frame_q_eq (hR : IsFrameProj (hF'.isNondeg hQY'') hF R)
+    (hR' : IsFrameProj hQY'' hF' R')
+    (hR'' : IsFrameProj (n := n + 1 + k) hQY'' (isHypFrame_append_succ hF hF') R'')
     (hB : IsBlockProj (a := n + 1) (c := k + 1) B) (g : ↥(GSpin QX) × ↥(GSpin QY)) (h : g ∈ R.P)
     (h' : (R.q ⟨g, h⟩).2 ∈ R'.P) (h'' : g ∈ R''.P) :
     (R''.q ⟨g, h''⟩).2 = (R'.q ⟨_, h'⟩).2 ∧
       ∀ hb : (R''.q ⟨g, h''⟩).1 ∈ B.P,
         B.q ⟨_, hb⟩ = ((R.q ⟨g, h⟩).1, (R'.q ⟨_, h'⟩).1) := by
+  have hQY' := hF'.isNondeg hQY''
+  have hQY := hF.isNondeg hQY'
   obtain ⟨x, y⟩ := g
   have hy := (hR.mem_P (x, y)).1 h
   have hy'' := (hR''.mem_P (x, y)).1 h''
@@ -129,11 +117,14 @@ private theorem frame_q_eq (hR : IsFrameProj hQY hQY' hF R) (hR' : IsFrameProj h
 
 omit [FiniteDimensional F X] in
 /-- The two descriptions of `P ∩ P''`. -/
-private theorem frame_mem_iff (hR : IsFrameProj hQY hQY' hF R) (hR' : IsFrameProj hQY' hQY'' hF' R')
-    (hR'' : IsFrameProj (n := n + 1 + k) hQY hQY'' (isHypFrame_append_succ hF hF') R'')
+private theorem frame_mem_iff (hR : IsFrameProj (hF'.isNondeg hQY'') hF R)
+    (hR' : IsFrameProj hQY'' hF' R')
+    (hR'' : IsFrameProj (n := n + 1 + k) hQY'' (isHypFrame_append_succ hF hF') R'')
     (hB : IsBlockProj (a := n + 1) (c := k + 1) B) (g : ↥(GSpin QX) × ↥(GSpin QY)) :
     (g ∈ R.P ∧ g ∈ R''.P ↔ ∃ h : g ∈ R.P, (R.q ⟨g, h⟩).2 ∈ R'.P) ∧
       (g ∈ R.P ∧ g ∈ R''.P ↔ ∃ h : g ∈ R''.P, (R''.q ⟨g, h⟩).1 ∈ B.P) := by
+  have hQY' := hF'.isNondeg hQY''
+  have hQY := hF.isNondeg hQY'
   obtain ⟨x, y⟩ := g
   have hiff := fun hy => mem_flagStab_append_iff hQY hQY' hF hF.stepFlag_len hF.stepFlag_top
     hF'.stepFlag_len hF'.stepFlag_top (isHypFrame_append_succ hF hF').stepFlag_len
@@ -165,8 +156,8 @@ theorem ind_ind_frame_isEquivalent_of_isCompact
     [MeasurableSpace (GL (Fin (n + 1 + k + 1)) F)] [BorelSpace (GL (Fin (n + 1 + k + 1)) F)]
     [SecondCountableTopology (GL (Fin (n + 1 + k + 1)) F)]
     [(haar : Measure (GL (Fin (n + 1 + k + 1)) F)).IsMulRightInvariant]
-    (hR : IsFrameProj hQY hQY' hF R) (hR' : IsFrameProj hQY' hQY'' hF' R')
-    (hR'' : IsFrameProj (n := n + 1 + k) hQY hQY'' (isHypFrame_append_succ hF hF') R'')
+    (hR : IsFrameProj (hF'.isNondeg hQY'') hF R) (hR' : IsFrameProj hQY'' hF' R')
+    (hR'' : IsFrameProj (n := n + 1 + k) hQY'' (isHypFrame_append_succ hF hF') R'')
     (hB : IsBlockProj (a := n + 1) (c := k + 1) B) {K : Subgroup ↥(GSpin QY)}
     (hK : IsCompact (K : Set ↥(GSpin QY)))
     (hdec : ∀ g, ∃ p ∈ flagStab hF.stepFlag ⊓
@@ -182,16 +173,6 @@ theorem ind_ind_frame_isEquivalent_of_isCompact
   have h1 : (haar : Measure (↥(GSpin QX) × ↥(GSpin QY''))).IsMulRightInvariant :=
     isMulRightInvariant_of_modularCharacter_eq_one_of_regular _
       (modularCharacter_prod_eq_one (QY := QY) hQY'')
-  have h2 : (haar : Measure (GL (Fin (n + 1)) F ×
-      (↥(GSpin QX) × ↥(GSpin QY')))).IsMulRightInvariant :=
-    isMulRightInvariant_of_modularCharacter_eq_one_of_regular _ fun g => by
-      rw [modularCharacter_prod, modularCharacter_GL_eq_one,
-        modularCharacter_prod_eq_one (QY := QY) hQY', one_mul]
-  have h3 : (haar : Measure ((↥(GSpin QX) × ↥(GSpin QY'')) ×
-      GL (Fin (n + 1 + k + 1)) F)).IsMulRightInvariant :=
-    isMulRightInvariant_of_modularCharacter_eq_one_of_regular _ fun g => by
-      rw [modularCharacter_prod, modularCharacter_GL_eq_one,
-        modularCharacter_prod_eq_one (QY := QY) hQY'', one_mul]
   let I : IwasawaDecomp (↥(GSpin QX) × ↥(GSpin QY)) :=
     { P := R.P ⊓ R''.P
       K := (⊥ : Subgroup _).prod K
@@ -210,12 +191,12 @@ theorem ind_ind_frame_isEquivalent_of_isCompact
 
 end Stages
 
-/-! ## 3. The formula over a `p`-adic field -/
+/-! ## 2. The formula over a `p`-adic field -/
 
 section PAdic
 
 variable [PAdicField F] {QX : QuadraticForm F X} {QY : QuadraticForm F Y} {QY' : QuadraticForm F Y'}
-  {QY'' : QuadraticForm F Y''} {hQY : IsNondeg QY} {hQY' : IsNondeg QY'} {hQY'' : IsNondeg QY''}
+  {QY'' : QuadraticForm F Y''} {hQY'' : IsNondeg QY''}
   {j : QY' →qᵢ QY} {n : ℕ} {e f : Fin (n + 1) → Y}
   {hF : IsHypFrame QY (LinearMap.range j.toLinearMap) e f}
   {j' : QY'' →qᵢ QY'} {k : ℕ} {e' f' : Fin (k + 1) → Y'}
@@ -224,9 +205,9 @@ variable [PAdicField F] {QX : QuadraticForm F X} {QY : QuadraticForm F Y} {QY' :
 omit [FiniteDimensional F Y'] [FiniteDimensional F Y''] in
 /-- `GSpin(Y) = (P ∩ P'') K` with `K` compact, because the stabilizer of the full flag of the glued
 frame lies in `P ∩ P''`.  Non-archimedean, as `exists_isCompact_mul_flagStab`. -/
-private theorem exists_isCompact_mul_inf (hQY : IsNondeg QY)
+private theorem exists_isCompact_mul_inf
     (hF : IsHypFrame QY (LinearMap.range j.toLinearMap) e f)
-    (hF' : IsHypFrame QY' (LinearMap.range j'.toLinearMap) e' f') :
+    (hF' : IsHypFrame QY' (LinearMap.range j'.toLinearMap) e' f') (hQY : IsNondeg QY) :
     ∃ K : Subgroup ↥(GSpin QY), IsCompact (K : Set ↥(GSpin QY)) ∧
       ∀ g, ∃ p ∈ flagStab hF.stepFlag ⊓ flagStab (isHypFrame_append_succ hF hF').stepFlag,
         ∃ k ∈ K, g = p * k := by
@@ -270,19 +251,19 @@ theorem ind_ind_frame_isEquivalent
     [SecondCountableTopology (GL (Fin (n + 1 + k + 1)) F)]
     [(haar : Measure (GL (Fin (n + 1 + k + 1)) F)).IsMulRightInvariant]
     {R : ParQuot (↥(GSpin QX) × ↥(GSpin QY)) (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))}
-    (hR : IsFrameProj hQY hQY' hF R)
+    (hR : IsFrameProj (hF'.isNondeg hQY'') hF R)
     {R' : ParQuot (↥(GSpin QX) × ↥(GSpin QY'))
-      (GL (Fin (k + 1)) F × (↥(GSpin QX) × ↥(GSpin QY'')))} (hR' : IsFrameProj hQY' hQY'' hF' R')
+      (GL (Fin (k + 1)) F × (↥(GSpin QX) × ↥(GSpin QY'')))} (hR' : IsFrameProj hQY'' hF' R')
     {R'' : ParQuot (↥(GSpin QX) × ↥(GSpin QY))
       (GL (Fin (n + 1 + k + 1)) F × (↥(GSpin QX) × ↥(GSpin QY'')))}
-    (hR'' : IsFrameProj (n := n + 1 + k) hQY hQY'' (isHypFrame_append_succ hF hF') R'')
+    (hR'' : IsFrameProj (n := n + 1 + k) hQY'' (isHypFrame_append_succ hF hF') R'')
     {B : ParQuot (GL (Fin (n + 1 + k + 1)) F) (GL (Fin (n + 1)) F × GL (Fin (k + 1)) F)}
     (hB : IsBlockProj (a := n + 1) (c := k + 1) B)
     (μ' : UnitaryRep (GL (Fin (n + 1)) F)) (μ : UnitaryRep (GL (Fin (k + 1)) F))
     (ρ : UnitaryRep (↥(GSpin QX) × ↥(GSpin QY''))) :
     (R.ind (μ'.outerTensor (R'.ind (μ.outerTensor ρ)))).IsEquivalent
       (R''.ind ((B.ind (μ'.outerTensor μ)).outerTensor ρ)) :=
-  let ⟨_, hK, hdec⟩ := exists_isCompact_mul_inf hQY hF hF'
+  let ⟨_, hK, hdec⟩ := exists_isCompact_mul_inf hF hF' (hF.isNondeg (hF'.isNondeg hQY''))
   ind_ind_frame_isEquivalent_of_isCompact hR hR' hR'' hB hK hdec μ' μ ρ
 
 end PAdic

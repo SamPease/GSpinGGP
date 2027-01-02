@@ -51,14 +51,6 @@ variable {n : ℕ} {e f : Fin n → V}
 
 namespace IsHypFrame
 
-omit [Invertible (2 : K)] [FiniteDimensional K V'] in
-theorem polar_map_e (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f) (y : V')
-    (i : Fin n) : polar Q (j y) (e i) = 0 := ((hF.mem_iff _).1 ⟨y, rfl⟩ i).1
-
-omit [Invertible (2 : K)] [FiniteDimensional K V'] in
-theorem polar_map_f (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f) (y : V')
-    (i : Fin n) : polar Q (j y) (f i) = 0 := ((hF.mem_iff _).1 ⟨y, rfl⟩ i).2
-
 omit [FiniteDimensional K V'] in
 /-- A vector orthogonal to `Ṽ` is the sum of its frame components. -/
 theorem eq_frameSum_of_orth (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f)
@@ -155,6 +147,24 @@ theorem exists_gl_of_specP_mem_span {W : Submodule K V} (hF : IsHypFrame Q W e f
     rw [← Finset.sum_smul, show ∑ k, c k * a k i = (A.mulVec c) i from
       Finset.sum_congr rfl fun k _ => mul_comm _ _, hc, Pi.zero_apply, zero_smul]
   exact ⟨hA.unit, fun k => (ha k).symm⟩
+
+/-- The image of `glLift`: the elements preserving `⟨e⟩` and `⟨f⟩`, fixing `W` and lying in
+`1 + Σ eᵢ C(V)`. -/
+theorem mem_range_glLift_iff {W : Submodule K V} (hQ : IsNondeg Q) (hF : IsHypFrame Q W e f)
+    {s : GSpin Q} : s ∈ (glLift hQ hF).range ↔
+      (∀ i, specP Q s (e i) ∈ Submodule.span K (Set.range e)) ∧
+      (∀ i, specP Q s (f i) ∈ Submodule.span K (Set.range f)) ∧ (∀ w ∈ W, specP Q s w = w) ∧
+      ∃ c : Fin n → CliffordAlgebra Q,
+        ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = 1 + ∑ i, ι Q (e i) * c i := by
+  constructor
+  · rintro ⟨g, rfl⟩
+    have h := isGLLift_glLift hQ hF g
+    refine ⟨fun i => ?_, h.apply_f, h.apply_of_mem, h.exists_eq⟩
+    rw [h.apply_e]
+    exact Submodule.sum_smul_mem _ _ fun l _ => Submodule.subset_span ⟨l, rfl⟩
+  · rintro ⟨h1, h2, h3, h4⟩
+    obtain ⟨g, hg⟩ := exists_gl_of_specP_mem_span hF h1
+    exact ⟨g, (glLift_eq_iff hQ hF).2 ⟨hg, h2, h3, h4⟩⟩
 
 /-- **The image of `GL(Z') × GSpin(Ṽ)`** is the group of the elements of `GSpin(V)` preserving `Z'`
 and `Z''`. -/
@@ -464,6 +474,44 @@ theorem flagProj_glLeviHom (x : GL (Fin n) K × GSpin Q') :
     flagProj hQ hQ' hF hlen htop
       ⟨glLeviHom hQ hQ' hF x, glLeviHom_mem_flagStab hQ hQ' hF hlen htop x⟩ = x := by
   rw [flagProj_eq_iff, inv_mul_cancel]; exact one_mem _
+
+/-- The standard projection of `P` fixes the scalars. -/
+theorem flagProj_scalarGSpin (t : Kˣ) (h : scalarGSpin Q t ∈ flagStab FL) :
+    flagProj hQ hQ' hF hlen htop ⟨scalarGSpin Q t, h⟩ = (1, scalarGSpin Q' t) := by
+  rw [flagProj_eq_iff, glLeviHom_apply, map_one, one_mul, map_scalarGSpin, inv_mul_cancel]
+  exact one_mem _
+
+/-- The standard projection `P → GL(Z') × GSpin(Ṽ)` carries the split centre of `GSpin(V)` to the
+centre of `GL(Z')` times the split centre of `GSpin(Ṽ)`. -/
+theorem flagProj_mem_of_mem_splitCentral [NeZero n] {y : ↥(GSpin Q)}
+    (hy : y ∈ splitCentralGSpin Q)
+    (h : y ∈ flagStab FL) : (flagProj hQ hQ' hF hlen htop ⟨y, h⟩).1 ∈ Subgroup.center _ ∧
+      (flagProj hQ hQ' hF hlen htop ⟨y, h⟩).2 ∈ splitCentralGSpin Q' := by
+  have hc := Subgroup.mem_center_iff.1 (splitCentralGSpin_le_center Q hy)
+  refine ⟨Subgroup.mem_center_iff.2 fun A => ?_, ?_⟩
+  · have h1 := flagProj_glLeviHom hQ hQ' hF hlen htop (A, 1)
+    set a := (⟨_, glLeviHom_mem_flagStab hQ hQ' hF hlen htop (A, 1)⟩ : ↥(flagStab FL))
+    have h2 : a * ⟨y, h⟩ = ⟨y, h⟩ * a := Subtype.ext (hc a)
+    have h3 := congrArg (fun p => (flagProj hQ hQ' hF hlen htop p).1) h2
+    simp only [map_mul, h1, Prod.fst_mul] at h3
+    exact h3
+  · by_cases hP : IsHypPlane Q
+    · -- `Ṽ = 0`, and `GSpin(Ṽ)` consists of scalars
+      have hd := hF.finrank_add
+      rw [LinearMap.finrank_range_of_inj (injective_of_isNondeg j hQ'), hP.1] at hd
+      have hn := NeZero.pos n
+      have h0 : finrank K V' = 0 := by omega
+      have := finrank_zero_iff.1 h0
+      obtain ⟨c, hc⟩ := GSpin.exists_eq_scalarGSpin_of_specP_map_eq j hQ'
+        (flagProj hQ hQ' hF hlen htop ⟨y, h⟩).2 fun v => by
+          rw [Subsingleton.elim v 0, map_zero, map_zero]
+      rw [hc]
+      exact scalarGSpin_mem_splitCentralGSpin Q' c
+    · unfold splitCentralGSpin at hy
+      rw [ite_eq_right hP] at hy
+      obtain ⟨t, rfl⟩ := hy
+      rw [flagProj_scalarGSpin]
+      exact scalarGSpin_mem_splitCentralGSpin Q' t
 
 /-- `p ∈ P` acts on `Z'` by its component in `GL(Z')`. -/
 theorem specP_e_of_mem_flagStab (p : ↥(flagStab FL)) (k : Fin n) :

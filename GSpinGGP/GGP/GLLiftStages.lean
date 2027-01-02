@@ -38,80 +38,9 @@ variable {Q : QuadraticForm K V} {Q' : QuadraticForm K V'} {Q'' : QuadraticForm 
   {j : Q' →qᵢ Q} {j' : Q'' →qᵢ Q'}
 variable {n k : ℕ} {e f : Fin n → V} {e' f' : Fin k → V'}
 
-/-! ## 1. The glued frame -/
-
-section Append
-
-/-- **The glued frame**, in the order `e, j ∘ e'`.  Unified: any field. -/
-theorem isHypFrame_append (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f)
-    (hF' : IsHypFrame Q' (LinearMap.range j'.toLinearMap) e' f') :
-    IsHypFrame Q (LinearMap.range (j.comp j').toLinearMap)
-      (Fin.append e (j ∘ e')) (Fin.append f (j ∘ f')) := by
-  have he : ∀ y i, polar Q (j y) (e i) = 0 := fun y i => ((hF.mem_iff _).1 ⟨y, rfl⟩ i).1
-  have hf : ∀ y i, polar Q (j y) (f i) = 0 := fun y i => ((hF.mem_iff _).1 ⟨y, rfl⟩ i).2
-  have he' : ∀ y i, polar Q (e i) (j y) = 0 := fun y i => by rw [polar_comm]; exact he y i
-  have hjj : ∀ x y, polar Q (j x) (j y) = polar Q' x y := polar_isometry j
-  refine ⟨fun a b => ?_, fun a b => ?_, fun a b => ?_, fun v => ?_⟩
-  · refine Fin.addCases (fun a => ?_) (fun a => ?_) a <;>
-      refine Fin.addCases (fun b => ?_) (fun b => ?_) b <;>
-      simp [hF.polar_ee, hF'.polar_ee, he, he', hjj]
-  · refine Fin.addCases (fun a => ?_) (fun a => ?_) a <;>
-      refine Fin.addCases (fun b => ?_) (fun b => ?_) b <;>
-      simp [hF.polar_ff, hF'.polar_ff, hf, hjj, polar_comm Q (f _) (j _)]
-  · refine Fin.addCases (fun a => ?_) (fun a => ?_) a <;>
-      refine Fin.addCases (fun b => ?_) (fun b => ?_) b <;>
-      simp [hF.polar_ef, hF'.polar_ef, hf, he', hjj, Fin.ext_iff] <;> omega
-  · constructor
-    · rintro ⟨y, rfl⟩ i
-      change polar Q (j (j' y)) _ = 0 ∧ polar Q (j (j' y)) _ = 0
-      refine Fin.addCases (fun i => ?_) (fun i => ?_) i
-      · simp [he, hf]
-      · simpa [hjj] using (hF'.mem_iff _).1 ⟨y, rfl⟩ i
-    · intro h
-      obtain ⟨y, rfl⟩ := (hF.mem_iff v).2 fun i => by simpa using h (Fin.castAdd k i)
-      obtain ⟨z, rfl⟩ := (hF'.mem_iff y).2 fun i => by
-        have := h (Fin.natAdd n i)
-        simp only [Fin.append_right, Function.comp_apply] at this
-        exact ⟨(hjj _ _).symm.trans this.1, (hjj _ _).symm.trans this.2⟩
-      exact ⟨z, rfl⟩
-
-/-- The span of the glued family is `Z + j(Z')`. -/
-theorem span_range_append (e : Fin n → V) (e' : Fin k → V') (j : Q' →qᵢ Q) :
-    Submodule.span K (Set.range (Fin.append e (j ∘ e'))) =
-      Submodule.span K (Set.range e) ⊔ (Submodule.span K (Set.range e')).map j.toLinearMap := by
-  rw [Submodule.map_span, ← Submodule.span_union, ← Set.range_comp]
-  congr 1
-  ext v
-  constructor
-  · rintro ⟨i, rfl⟩
-    refine Fin.addCases (fun i => .inl ⟨i, by simp⟩) (fun i => .inr ⟨i, by simp⟩) i
-  · rintro (⟨i, rfl⟩ | ⟨i, rfl⟩)
-    · exact ⟨Fin.castAdd k i, by simp⟩
-    · exact ⟨Fin.natAdd n i, by simp⟩
-
-end Append
-
 variable [Invertible (2 : K)] [FiniteDimensional K V]
 
-/-! ## 2. Lifts of the two general linear groups -/
-
-/-- The image of `glLift`: the elements preserving `⟨e⟩` and `⟨f⟩`, fixing `W` and lying in
-`1 + Σ eᵢ C(V)`. -/
-theorem mem_range_glLift_iff {W : Submodule K V} (hQ : IsNondeg Q) (hF : IsHypFrame Q W e f)
-    {s : GSpin Q} : s ∈ (glLift hQ hF).range ↔
-      (∀ i, specP Q s (e i) ∈ Submodule.span K (Set.range e)) ∧
-      (∀ i, specP Q s (f i) ∈ Submodule.span K (Set.range f)) ∧ (∀ w ∈ W, specP Q s w = w) ∧
-      ∃ c : Fin n → CliffordAlgebra Q,
-        ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = 1 + ∑ i, ι Q (e i) * c i := by
-  constructor
-  · rintro ⟨g, rfl⟩
-    have h := isGLLift_glLift hQ hF g
-    refine ⟨fun i => ?_, h.apply_f, h.apply_of_mem, h.exists_eq⟩
-    rw [h.apply_e]
-    exact Submodule.sum_smul_mem _ _ fun l _ => Submodule.subset_span ⟨l, rfl⟩
-  · rintro ⟨h1, h2, h3, h4⟩
-    obtain ⟨g, hg⟩ := exists_gl_of_specP_mem_span hF h1
-    exact ⟨g, (glLift_eq_iff hQ hF).2 ⟨hg, h2, h3, h4⟩⟩
+/-! ## 1. Lifts of the two general linear groups -/
 
 variable [FiniteDimensional K V'] [FiniteDimensional K V'']
 variable (hQ : IsNondeg Q) (hQ' : IsNondeg Q') (hQ'' : IsNondeg Q'')
@@ -164,7 +93,7 @@ theorem map_glLift_mem_range_append (a : GL (Fin k) K) :
     exact congrArg j (h3 _ ⟨y, rfl⟩)
   · rw [GSpin.coe_map, hc, Fin.sum_univ_add]; simp
 
-/-! ## 3. The projection of the glued frame -/
+/-! ## 2. The projection of the glued frame -/
 
 section Proj
 
@@ -175,7 +104,7 @@ variable {FL : IsotropicFlag Q} (hlen : FL.len ≤ 1)
   {FL'' : IsotropicFlag Q} (hlen'' : FL''.len ≤ 1)
   (htop'' : FL''.top = Submodule.span K (Set.range (Fin.append e (j ∘ e'))))
 
-/-- The entries of the `GL(Z')`-component are matrix coefficients of `p`. -/
+/-- The entries of the `GL(Z)`-component are matrix coefficients of `p`. -/
 theorem flagProj_fst_apply (p : ↥(flagStab FL)) (i l : Fin n) :
     ((flagProj hQ hQ' hF hlen htop p).1 : Matrix (Fin n) (Fin n) K) i l =
       polar Q (specP Q (p : GSpin Q) (e l)) (f i) := by

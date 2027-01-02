@@ -31,31 +31,14 @@ open MeasureTheory MeasureTheory.Measure Topology TauCeti Matrix
 namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F]
-variable {X X' Y Y' Y'' : Type} [AddCommGroup X] [Module F X] [FiniteDimensional F X]
-  [AddCommGroup X'] [Module F X'] [FiniteDimensional F X']
+variable {X Y Y' : Type} [AddCommGroup X] [Module F X] [FiniteDimensional F X]
   [AddCommGroup Y] [Module F Y] [FiniteDimensional F Y]
   [AddCommGroup Y'] [Module F Y'] [FiniteDimensional F Y']
-  [AddCommGroup Y''] [Module F Y''] [FiniteDimensional F Y'']
-
-/-! ## 1. Topology of `GSpin(Q)` -/
-
-theorem GSpin.locallyCompactSpace [LocalField F] (Q : QuadraticForm F X) :
-    LocallyCompactSpace ↥(GSpin Q) :=
-  subgroup_locallyCompactSpace_of_isClosed F _ _ (isClosed_GSpin Q)
-
-theorem GSpin.isTopologicalGroup [LocalField F] (Q : QuadraticForm F X) :
-    IsTopologicalGroup ↥(GSpin Q) :=
-  subgroup_isTopologicalGroup F _ _
-
-theorem GSpin.secondCountableTopology [LocalField F] (Q : QuadraticForm F X) :
-    SecondCountableTopology ↥(GSpin Q) :=
-  subgroup_secondCountableTopology F _ _
-
-theorem GSpin.t2Space [LocalField F] (Q : QuadraticForm F X) : T2Space ↥(GSpin Q) :=
-  subgroup_t2Space F _ _
 
 attribute [local instance] GSpin.locallyCompactSpace GSpin.isTopologicalGroup
   GSpin.secondCountableTopology GSpin.t2Space
+
+/-! ## 1. Cocompactness of the stabilizer of a flag -/
 
 /-- **`GSpin(Q) = P K` with `K` compact**, for the stabilizer `P` of an isotropic flag of a
 nondegenerate space (Tits, Corvallis 1979, §3.3.2, `tits_iwasawa`, for a full flag refining the
@@ -88,35 +71,35 @@ theorem exists_isCompact_mul_flagStab [PAdicField F] {Q : QuadraticForm F X} (hQ
 /-- `R` is the stabilizer of `⟨e⟩` in the second factor, with its standard projection to
 `GL(⟨e⟩) × (GSpin(X) × GSpin(Y'))`.  Unified: every local field. -/
 structure IsFrameProj [LocalField F] {QX : QuadraticForm F X} {QY : QuadraticForm F Y}
-    {QY' : QuadraticForm F Y'} (hQY : IsNondeg QY) (hQY' : IsNondeg QY') {j : QY' →qᵢ QY} {n : ℕ}
+    {QY' : QuadraticForm F Y'} (hQY' : IsNondeg QY') {j : QY' →qᵢ QY} {n : ℕ}
     {e f : Fin (n + 1) → Y} (hF : IsHypFrame QY (LinearMap.range j.toLinearMap) e f)
     (R : ParQuot (↥(GSpin QX) × ↥(GSpin QY))
       (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))) : Prop where
   mem_P (g : ↥(GSpin QX) × ↥(GSpin QY)) : g ∈ R.P ↔ g.2 ∈ flagStab hF.stepFlag
   q_eq (x : ↥(GSpin QX)) (y : ↥(GSpin QY)) (h : y ∈ flagStab hF.stepFlag) :
     R.q ⟨(x, y), (mem_P (x, y)).2 h⟩ =
-      ((flagProj hQY hQY' hF hF.stepFlag_len hF.stepFlag_top ⟨y, h⟩).1, x,
-        (flagProj hQY hQY' hF hF.stepFlag_len hF.stepFlag_top ⟨y, h⟩).2)
+      ((flagProj (hF.isNondeg hQY') hQY' hF hF.stepFlag_len hF.stepFlag_top ⟨y, h⟩).1, x,
+        (flagProj (hF.isNondeg hQY') hQY' hF hF.stepFlag_len hF.stepFlag_top ⟨y, h⟩).2)
 
 omit [FiniteDimensional F X] in
 /-- **The stabilizer of a frame is a parabolic subgroup with the standard Levi quotient**, given a
 compact subgroup `K` with `GSpin(Y) = P K`.  Unified: every local field. -/
 theorem exists_isFrameProj_of_isCompact [LocalField F] (QX : QuadraticForm F X)
-    {QY : QuadraticForm F Y} {QY' : QuadraticForm F Y'} (hQY : IsNondeg QY) (hQY' : IsNondeg QY')
+    {QY : QuadraticForm F Y} {QY' : QuadraticForm F Y'} (hQY' : IsNondeg QY')
     {j : QY' →qᵢ QY} {n : ℕ} {e f : Fin (n + 1) → Y}
     (hF : IsHypFrame QY (LinearMap.range j.toLinearMap) e f) {K : Subgroup ↥(GSpin QY)}
     (hK : IsCompact (K : Set ↥(GSpin QY)))
     (hdec : ∀ g, ∃ p ∈ flagStab hF.stepFlag, ∃ k ∈ K, g = p * k) :
     ∃ R : ParQuot (↥(GSpin QX) × ↥(GSpin QY))
-      (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY'))), IsFrameProj hQY hQY' hF R := by
+      (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY'))), IsFrameProj hQY' hF R := by
   let R₀ : ParQuot ↥(GSpin QY) (GL (Fin (n + 1)) F × ↥(GSpin QY')) :=
     { P := flagStab hF.stepFlag
       K := K
       isClosed_P := isClosed_flagStab _
       isCompact_K := hK
       mul_eq := hdec
-      q := flagProj hQY hQY' hF hF.stepFlag_len hF.stepFlag_top
-      isOpenQuotientMap_q := isOpenQuotientMap_flagProj hQY hQY' hF _ _ }
+      q := flagProj (hF.isNondeg hQY') hQY' hF hF.stepFlag_len hF.stepFlag_top
+      isOpenQuotientMap_q := isOpenQuotientMap_flagProj (hF.isNondeg hQY') hQY' hF _ _ }
   let R₁ := R₀.prodLeft ↥(GSpin QX)
   -- the shuffle `X × (GL × Y') ≃ GL × (X × Y')`
   let s : (↥(GSpin QX) × (GL (Fin (n + 1)) F × ↥(GSpin QY'))) ≃ₜ*
@@ -128,10 +111,7 @@ theorem exists_isFrameProj_of_isCompact [LocalField F] (QX : QuadraticForm F X)
       map_mul' := fun _ _ => rfl
       continuous_toFun := by fun_prop
       continuous_invFun := by fun_prop }
-  refine ⟨{ R₁.toIwasawaDecomp with
-    q := s.toMulEquiv.toMonoidHom.comp R₁.q
-    isOpenQuotientMap_q :=
-      s.toHomeomorph.isOpenQuotientMap.comp R₁.isOpenQuotientMap_q }, ?_, fun _ _ _ => rfl⟩
+  refine ⟨R₁.postEquiv s, ?_, fun _ _ _ => rfl⟩
   exact fun g => ⟨fun h => h.2, fun h => ⟨trivial, h⟩⟩
 
 omit [FiniteDimensional F X] in
@@ -140,12 +120,12 @@ omit [FiniteDimensional F X] in
 over `ℝ` and `ℂ` the statement is the same, with `K` a maximal compact subgroup from the archimedean
 Iwasawa decomposition, which is not proved here. -/
 theorem exists_isFrameProj [PAdicField F] (QX : QuadraticForm F X) {QY : QuadraticForm F Y}
-    {QY' : QuadraticForm F Y'} (hQY : IsNondeg QY) (hQY' : IsNondeg QY')
+    {QY' : QuadraticForm F Y'} (hQY' : IsNondeg QY')
     {j : QY' →qᵢ QY} {n : ℕ} {e f : Fin (n + 1) → Y}
     (hF : IsHypFrame QY (LinearMap.range j.toLinearMap) e f) :
     ∃ R : ParQuot (↥(GSpin QX) × ↥(GSpin QY))
-      (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY'))), IsFrameProj hQY hQY' hF R :=
-  let ⟨_, hK, hdec⟩ := exists_isCompact_mul_flagStab hQY hF.stepFlag
-  exists_isFrameProj_of_isCompact QX hQY hQY' hF hK hdec
+      (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY'))), IsFrameProj hQY' hF R :=
+  let ⟨_, hK, hdec⟩ := exists_isCompact_mul_flagStab (hF.isNondeg hQY') hF.stepFlag
+  exists_isFrameProj_of_isCompact QX hQY' hF hK hdec
 
 end GSpinGGP

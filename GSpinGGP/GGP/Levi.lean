@@ -326,6 +326,28 @@ theorem mem_AGH_iff (Φ : GGPIso d d') (g : ↥d.G) : g ∈ d.AGH ↔ Φ.e g ∈
   rw [h1, h2, Subgroup.mem_inf, Subgroup.mem_inf]
   exact and_congr (Φ.mem_center_iff g) (Φ.mem_H_iff g)
 
+/-- `H(F) ≅ H'(F)` for an isomorphism of GGP triples. -/
+def toCMEH (Φ : GGPIso d d') : ↥d.H ≃ₜ* ↥d'.H where
+  toFun h := ⟨Φ.e h, (Φ.mem_H h).1 h.2⟩
+  invFun h := ⟨Φ.e.symm h, (Φ.mem_H_iff _).2 (by rw [Φ.e.apply_symm_apply]; exact h.2)⟩
+  left_inv h := Subtype.ext (Φ.e.symm_apply_apply _)
+  right_inv h := Subtype.ext (Φ.e.apply_symm_apply _)
+  map_mul' h h' := Subtype.ext (map_mul Φ.e _ _)
+  continuous_toFun := (Φ.continuous_e.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (Φ.continuous_e_symm.comp continuous_subtypeVal).subtype_mk _
+
+/-- `H(F) ≅ H'(F)` carries `A_{G,H}(F)` to `A_{G',H'}(F)`. -/
+theorem map_AGHinH (Φ : GGPIso d d') :
+    d.AGHinH.map Φ.toCMEH.toMulEquiv.toMonoidHom = d'.AGHinH := by
+  ext h
+  constructor
+  · rintro ⟨a, ha, rfl⟩
+    exact (Φ.mem_AGH_iff _).1 ha
+  · intro hh
+    refine ⟨Φ.toCMEH.symm h, (Φ.mem_AGH_iff _).2 ?_, Φ.toCMEH.apply_symm_apply h⟩
+    change Φ.e (Φ.e.symm h) ∈ _
+    rw [Φ.e.apply_symm_apply]; exact hh
+
 end GGPIso
 
 /-! ## 2. Pulling back a representation along a continuous isomorphism -/
@@ -936,6 +958,17 @@ theorem splitOddForm_zero_apply' (ν : K) (x : Fin (2 * 0 + 1) → K) :
     splitOddForm 0 ν x = ν * (x 0 * x 0) := by
   rw [splitOddForm_apply, Fin.sum_univ_one]
   rfl
+
+omit [Invertible (2 : K)] in
+/-- `⟨a⟩ ≅ ⟨b⟩` only if `a = c² b` for some `c ≠ 0`. -/
+theorem exists_sq_mul_of_splitOddForm_zero_equiv {a b : K} (hb : b ≠ 0)
+    (e : (splitOddForm 0 a).IsometryEquiv (splitOddForm 0 b)) :
+    ∃ c : K, c ≠ 0 ∧ a = c ^ 2 * b := by
+  have hv := e.symm.map_app (fun _ => 1)
+  rw [splitOddForm_zero_apply', splitOddForm_zero_apply', mul_one, mul_one] at hv
+  generalize e.symm (fun _ => 1) 0 = t at hv
+  have ht : t ≠ 0 := fun h0 => hb (by rw [← hv, h0]; ring)
+  exact ⟨t⁻¹, inv_ne_zero ht, by rw [← hv]; field_simp⟩
 
 /-- `⟨ν⟩ ⊥ ⟨-ν⟩ ≅ H^1`. -/
 def hypLineIso {ν : K} (hν : ν ≠ 0) :

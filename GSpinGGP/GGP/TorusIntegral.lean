@@ -19,21 +19,6 @@ open MeasureTheory
 
 namespace GSpinGGP
 
-/-- A function on `G'` invariant under right multiplication by `N'` takes the same value at the
-chosen representative of `E q` and at `e (Quotient.out q)`, for `E : G ⧸ N ≃ G' ⧸ N'` induced by
-`e : G ≃ₜ* G'`. -/
-theorem apply_out_quotientCongr_eq {G G' α : Type*} [Group G] [TopologicalSpace G]
-    [Group G'] [TopologicalSpace G'] {N : Subgroup G} {N' : Subgroup G'} [N.Normal] [N'.Normal]
-    (e : G ≃ₜ* G') (he : N.map e.toMulEquiv.toMonoidHom = N') {f : G' → α}
-    (hinv : ∀ g a, a ∈ N' → f (g * a) = f g) (q : G ⧸ N) :
-    f (Quotient.out (e.quotientCongr N N' he q)) = f (e (Quotient.out q)) := by
-  have hq : QuotientGroup.mk (e (Quotient.out q)) = e.quotientCongr N N' he q := by
-    conv_rhs => rw [← QuotientGroup.out_eq' q]
-    rfl
-  rw [← hq]
-  obtain ⟨a, ha⟩ := QuotientGroup.mk_out_eq_mul N' (e (Quotient.out q))
-  exact (congrArg f ha).trans (hinv _ _ a.2)
-
 section ProbHaar
 
 variable (Q : Type*) [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q]

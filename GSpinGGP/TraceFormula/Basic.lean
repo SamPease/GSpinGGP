@@ -1718,6 +1718,17 @@ theorem modularCharacter_GSpin_QV_eq_one (d : GGPData F)
 
 end GGPData
 
+/-- **`GSpin(Q)` is unimodular** for a nondegenerate `Q`.  Unified: every local field. -/
+theorem GSpin.modularCharacter_eq_one {X : Type*} [AddCommGroup X] [Module F X]
+    [FiniteDimensional F X] {Q : QuadraticForm F X} (hQ : IsNondeg Q)
+    [LocallyCompactSpace ↥(GSpin Q)] (g : ↥(GSpin Q)) : Measure.modularCharacter g = 1 := by
+  -- the datum with `W = X` in coordinates
+  let t := LeviAux.transportIso Q (Module.finBasis F X).equivFun
+  let d : GGPData F := ⟨_, _, LeviAux.isNondeg_of_isometryEquiv t hQ, 0, 1⟩
+  have : LocallyCompactSpace ↥(GSpin d.QW) := GSpin.locallyCompactSpace d.QW
+  exact ((GSpin.mapCME hQ d.nondeg t).modularCharacter_apply g).symm.trans
+    (d.modularCharacter_GSpin_eq_one _)
+
 end Unimodular
 
 section PAdicPart

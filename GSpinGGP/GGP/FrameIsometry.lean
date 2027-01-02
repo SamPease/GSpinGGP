@@ -11,9 +11,10 @@ import GSpinGGP.GGP.GSpinIsomAut
 
 A space `V` with a hyperbolic frame `e, f` of `n` pairs and complement `V'` is `V' ⊥ H^n`.  So for
 two such spaces an isometry of the complements extends to an isometry of the spaces which carries
-one frame to the other (`IsHypFrame.exists_isometryEquiv_extend`).  Such an isometry carries the flag
-of the frame to the flag of the frame (`IsHypFrame.stepFlag_map`) and the embedding
-`GL_n × GSpin(V') → GSpin(V)` to the corresponding one (`map_glLeviHom`).
+one frame to the other (`IsHypFrame.exists_isometryEquiv_extend`, in
+`Foundations/QuadraticForms.lean`).  Such an isometry carries the flag of the frame to the flag of
+the frame (`IsHypFrame.stepFlag_map`) and the embedding `GL_n × GSpin(V') → GSpin(V)` to the
+corresponding one (`map_glLeviHom`).
 
 Unified: any field with `2` invertible.
 -/
@@ -32,95 +33,6 @@ variable {V V' V₂ V₂' : Type*} [AddCommGroup V] [Module K V] [AddCommGroup V
   {e₂ f₂ : Fin n → V₂}
 
 namespace IsHypFrame
-
-/-- `(y, a, b) ↦ j y + ∑ aᵢ eᵢ + ∑ bᵢ fᵢ`. -/
-private def frameMap (j : Q' →qᵢ Q) (e f : Fin n → V) : V' × (Fin n → K) × (Fin n → K) →ₗ[K] V :=
-  j.toLinearMap.coprod ((Fintype.linearCombination K e).coprod (Fintype.linearCombination K f))
-
-omit [Invertible (2 : K)] in
-private theorem frameMap_apply (y : V') (a b : Fin n → K) :
-    frameMap j e f (y, a, b) = j y + (∑ i, a i • e i + ∑ i, b i • f i) := rfl
-
-omit [Invertible (2 : K)] in
-private theorem polar_frameMap_e (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f)
-    (y : V') (a b : Fin n → K) (i : Fin n) : polar Q (frameMap j e f (y, a, b)) (e i) = b i := by
-  rw [frameMap_apply, polar_add_left, hF.polar_map_e, zero_add, ← Finset.sum_add_distrib,
-    hF.polar_sum_e]
-
-omit [Invertible (2 : K)] in
-private theorem polar_frameMap_f (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f)
-    (y : V') (a b : Fin n → K) (i : Fin n) : polar Q (frameMap j e f (y, a, b)) (f i) = a i := by
-  rw [frameMap_apply, polar_add_left, hF.polar_map_f, zero_add, ← Finset.sum_add_distrib,
-    hF.polar_sum_f]
-
-private theorem frameMap_bijective (hQ' : IsNondeg Q')
-    (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f) :
-    Function.Bijective (frameMap j e f) := by
-  constructor
-  · refine (injective_iff_map_eq_zero _).2 ?_
-    rintro ⟨y, a, b⟩ h
-    have ha : a = 0 := funext fun i => by
-      rw [← hF.polar_frameMap_f y a b i, h]; simp
-    have hb : b = 0 := funext fun i => by
-      rw [← hF.polar_frameMap_e y a b i, h]; simp
-    subst ha hb
-    have hy : j y = 0 := by simpa [frameMap_apply] using h
-    rw [injective_of_isNondeg j hQ' (hy.trans (map_zero j).symm)]
-    rfl
-  · intro v
-    obtain ⟨y, hy⟩ := hF.proj_mem v
-    refine ⟨(y, fun i => polar Q v (f i), fun i => polar Q v (e i)), ?_⟩
-    have hy' : j y = v - frameSum Q e f v := hy
-    rw [frameMap_apply, ← Finset.sum_add_distrib, hy']
-    exact sub_add_cancel _ _
-
-/-- `Q(j y + ∑ aᵢ eᵢ + ∑ bᵢ fᵢ) = Q'(y) + ∑ aᵢ bᵢ`. -/
-private theorem apply_frameMap (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f) (y : V')
-    (a b : Fin n → K) : Q (frameMap j e f (y, a, b)) = Q' y + ∑ i, a i * b i := by
-  refine mul_left_cancel₀ (Invertible.ne_zero (2 : K)) ?_
-  have h1 : ∀ v, 2 * Q v = polar Q v v := fun v => by
-    rw [polar_self, nsmul_eq_mul, Nat.cast_ofNat]
-  have h2 : ∀ x : V, polar Q x (frameMap j e f (y, a, b)) =
-      polar Q x (j y) + (∑ i, a i * polar Q x (e i) + ∑ i, b i * polar Q x (f i)) := fun x => by
-    rw [frameMap_apply, polar_add_right, polar_add_right]
-    simp only [← polarBilin_apply_apply, map_sum, map_smul, smul_eq_mul]
-  have h3 : polar Q (frameMap j e f (y, a, b)) (j y) = 2 * Q' y := by
-    rw [polar_comm, h2, ← j.map_app, h1 (j y)]
-    simp [hF.polar_map_e, hF.polar_map_f]
-  rw [h1, h2, h3]
-  simp only [hF.polar_frameMap_e, hF.polar_frameMap_f]
-  rw [mul_add, two_mul (∑ i, a i * b i)]
-  congr 2
-  exact Finset.sum_congr rfl fun i _ => mul_comm _ _
-
-/-- **An isometry of the complements extends to an isometry carrying one frame to the other.**
-(`exists_isometryEquiv` is the case of two frames in one space, without control of the
-complements.) -/
-theorem exists_isometryEquiv_extend (hQ' : IsNondeg Q') (hQ₂' : IsNondeg Q₂')
-    (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f)
-    (hF₂ : IsHypFrame Q₂ (LinearMap.range j₂.toLinearMap) e₂ f₂) (β : Q'.IsometryEquiv Q₂') :
-    ∃ γ : Q.IsometryEquiv Q₂, (∀ y, γ (j y) = j₂ (β y)) ∧ (∀ i, γ (e i) = e₂ i) ∧
-      ∀ i, γ (f i) = f₂ i := by
-  let E := LinearEquiv.ofBijective _ (hF.frameMap_bijective hQ')
-  let E₂ := LinearEquiv.ofBijective _ (hF₂.frameMap_bijective hQ₂')
-  let L : V ≃ₗ[K] V₂ := E.symm.trans ((β.toLinearEquiv.prodCongr (.refl K _)).trans E₂)
-  have hL : ∀ y a b, L (frameMap j e f (y, a, b)) = frameMap j₂ e₂ f₂ (β y, a, b) := fun y a b => by
-    change E₂ ((β.toLinearEquiv.prodCongr (.refl K _)) (E.symm (E (y, a, b)))) = _
-    rw [E.symm_apply_apply]
-    rfl
-  refine ⟨⟨L, fun v => ?_⟩, fun y => ?_, fun i => ?_, fun i => ?_⟩
-  · obtain ⟨⟨y, a, b⟩, rfl⟩ := (hF.frameMap_bijective hQ').2 v
-    change Q₂ (L _) = _
-    rw [hL, hF₂.apply_frameMap, hF.apply_frameMap, β.map_app]
-  · have h := hL y 0 0
-    change L _ = _
-    simpa [frameMap_apply] using h
-  · have h := hL 0 (Pi.single i 1) 0
-    change L _ = _
-    simpa [frameMap_apply, Pi.single_apply, ite_smul] using h
-  · have h := hL 0 0 (Pi.single i 1)
-    change L _ = _
-    simpa [frameMap_apply, Pi.single_apply, ite_smul] using h
 
 /-- An isometry carrying `e` to `e₂` carries the flag `0 ⊂ ⟨e⟩` to the flag `0 ⊂ ⟨e₂⟩`. -/
 theorem stepFlag_map {W : Submodule K V} {W₂ : Submodule K V₂} {e f : Fin (n + 1) → V}

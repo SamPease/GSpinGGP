@@ -39,67 +39,20 @@ variable {X Y Y' : Type} [AddCommGroup X] [Module F X] [FiniteDimensional F X]
 attribute [local instance] GSpin.locallyCompactSpace GSpin.isTopologicalGroup
   GSpin.secondCountableTopology GSpin.t2Space
 
-/-! ## 1. The split centre under the standard projection -/
-
-section Frame
-
-variable [LocalField F] (hQY : IsNondeg QY) (hQY' : IsNondeg QY') {e f : Fin n → Y}
-  (hF : IsHypFrame QY (LinearMap.range j.toLinearMap) e f) {FL : IsotropicFlag QY}
-  (hlen : FL.len ≤ 1) (htop : FL.top = Submodule.span F (Set.range e))
-
-/-- The standard projection of `P` fixes the scalars. -/
-theorem flagProj_scalarGSpin (t : Fˣ) (h : scalarGSpin QY t ∈ flagStab FL) :
-    flagProj hQY hQY' hF hlen htop ⟨scalarGSpin QY t, h⟩ = (1, scalarGSpin QY' t) := by
-  rw [flagProj_eq_iff, glLeviHom_apply, map_one, one_mul, map_scalarGSpin, inv_mul_cancel]
-  exact one_mem _
-
-/-- The standard projection `P → GL(Z') × GSpin(V')` carries the split centre of `GSpin(V)` to the
-centre of `GL(Z')` times the split centre of `GSpin(V')`. -/
-theorem flagProj_mem_of_mem_splitCentral [NeZero n] {y : ↥(GSpin QY)}
-    (hy : y ∈ splitCentralGSpin QY)
-    (h : y ∈ flagStab FL) : (flagProj hQY hQY' hF hlen htop ⟨y, h⟩).1 ∈ Subgroup.center _ ∧
-      (flagProj hQY hQY' hF hlen htop ⟨y, h⟩).2 ∈ splitCentralGSpin QY' := by
-  have hc := Subgroup.mem_center_iff.1 (splitCentralGSpin_le_center QY hy)
-  refine ⟨Subgroup.mem_center_iff.2 fun A => ?_, ?_⟩
-  · have h1 := flagProj_glLeviHom hQY hQY' hF hlen htop (A, 1)
-    set a := (⟨_, glLeviHom_mem_flagStab hQY hQY' hF hlen htop (A, 1)⟩ : ↥(flagStab FL))
-    have h2 : a * ⟨y, h⟩ = ⟨y, h⟩ * a := Subtype.ext (hc a)
-    have h3 := congrArg (fun p => (flagProj hQY hQY' hF hlen htop p).1) h2
-    simp only [map_mul, h1, Prod.fst_mul] at h3
-    exact h3
-  · by_cases hP : IsHypPlane QY
-    · -- `V' = 0`, and `GSpin(V')` consists of scalars
-      have hd := hF.finrank_add
-      rw [LinearMap.finrank_range_of_inj (injective_of_isNondeg j hQY'), hP.1] at hd
-      have hn := NeZero.pos n
-      have h0 : finrank F Y' = 0 := by omega
-      have := finrank_zero_iff.1 h0
-      obtain ⟨c, hc⟩ := GSpin.exists_eq_scalarGSpin_of_specP_map_eq j hQY'
-        (flagProj hQY hQY' hF hlen htop ⟨y, h⟩).2 fun v => by
-          rw [Subsingleton.elim v 0, map_zero, map_zero]
-      rw [hc]
-      exact scalarGSpin_mem_splitCentralGSpin QY' c
-    · unfold splitCentralGSpin at hy
-      rw [ite_eq_right hP] at hy
-      obtain ⟨t, rfl⟩ := hy
-      rw [flagProj_scalarGSpin]
-      exact scalarGSpin_mem_splitCentralGSpin QY' t
-
-end Frame
-
-/-! ## 2. Induction from the stabilizer of a frame -/
+/-! ## 1. Induction from the stabilizer of a frame -/
 
 section Ind
 
-variable [LocalField F] {e f : Fin (n + 1) → Y} {hQY : IsNondeg QY} {hQY' : IsNondeg QY'}
+variable [LocalField F] {e f : Fin (n + 1) → Y} {hQY' : IsNondeg QY'}
   {hF : IsHypFrame QY (LinearMap.range j.toLinearMap) e f}
 
 omit [FiniteDimensional F X] in
 /-- The kernel of the standard projection is the unipotent radical. -/
 theorem IsFrameProj.q_eq_one_iff
     {R : ParQuot (↥(GSpin QX) × ↥(GSpin QY)) (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))}
-    (hR : IsFrameProj hQY hQY' hF R) (p : ↥R.P) : R.q p = 1 ↔
+    (hR : IsFrameProj hQY' hF R) (p : ↥R.P) : R.q p = 1 ↔
       (p : ↥(GSpin QX) × ↥(GSpin QY)) ∈ (⊥ : Subgroup ↥(GSpin QX)).prod (flagUnip hF.stepFlag) := by
+  have hQY := hF.isNondeg hQY'
   obtain ⟨⟨x, y⟩, hp⟩ := p
   have hy := (hR.mem_P (x, y)).1 hp
   rw [hR.q_eq x y hy, Subgroup.mem_prod, Subgroup.mem_bot,
@@ -112,7 +65,7 @@ omit [FiniteDimensional F X] in
 the stabilizer of a frame, if `μ` is irreducible and the split centre acts on `ρ` by scalars. -/
 theorem IsFrameProj.exists_rho_q_eq_smul
     {R : ParQuot (↥(GSpin QX) × ↥(GSpin QY)) (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))}
-    (hR : IsFrameProj hQY hQY' hF R) {μ : UnitaryRep (GL (Fin (n + 1)) F)} (hμ : μ.IsIrreducible)
+    (hR : IsFrameProj hQY' hF R) {μ : UnitaryRep (GL (Fin (n + 1)) F)} (hμ : μ.IsIrreducible)
     {ρ : UnitaryRep (↥(GSpin QX) × ↥(GSpin QY'))}
     (hs : ∀ x ∈ splitCentralGSpin QX, ∀ y ∈ splitCentralGSpin QY', ∃ z : ℂ, ρ.ρ (x, y) = z • 1)
     {x : ↥(GSpin QX)} (hx : x ∈ splitCentralGSpin QX) {y : ↥(GSpin QY)}
@@ -120,6 +73,7 @@ theorem IsFrameProj.exists_rho_q_eq_smul
     ∃ z : ℂ, (μ.outerTensor ρ).ρ (R.q ⟨(x, y), h⟩) = z • 1 := by
   have hB := isOuterTensor_outerTensor μ ρ
   have hy' := (hR.mem_P (x, y)).1 h
+  have hQY := hF.isNondeg hQY'
   obtain ⟨h1, h2⟩ := flagProj_mem_of_mem_splitCentral hQY hQY' hF hF.stepFlag_len
     hF.stepFlag_top hy hy'
   obtain ⟨z, hz⟩ := schur_central μ hμ
@@ -133,7 +87,7 @@ omit [FiniteDimensional F X] in
 frame, if they act trivially on `ρ`. -/
 theorem IsFrameProj.rho_q_scalarGSpin
     {R : ParQuot (↥(GSpin QX) × ↥(GSpin QY)) (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))}
-    (hR : IsFrameProj hQY hQY' hF R) (μ : UnitaryRep (GL (Fin (n + 1)) F))
+    (hR : IsFrameProj hQY' hF R) (μ : UnitaryRep (GL (Fin (n + 1)) F))
     {ρ : UnitaryRep (↥(GSpin QX) × ↥(GSpin QY'))} {t : Fˣ}
     (ht : ρ.ρ (scalarGSpin QX t, scalarGSpin QY' t) = 1)
     (h : (scalarGSpin QX t, scalarGSpin QY t) ∈ R.P) :
@@ -151,7 +105,7 @@ representation.  Non-archimedean; over `ℝ` and `ℂ` the statement is the same
 radical is amenable. -/
 theorem IsFrameProj.weaklyContainedIn_ind [IsUltrametricDist F]
     {R : ParQuot (↥(GSpin QX) × ↥(GSpin QY)) (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))}
-    (hR : IsFrameProj hQY hQY' hF R) [MeasurableSpace (GL (Fin (n + 1)) F)]
+    (hR : IsFrameProj hQY' hF R) [MeasurableSpace (GL (Fin (n + 1)) F)]
     [BorelSpace (GL (Fin (n + 1)) F)]
     {τ : UnitaryRep (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))}
     (hτ : WeaklyContainedIn τ (leftRegular _)) :
@@ -159,7 +113,7 @@ theorem IsFrameProj.weaklyContainedIn_ind [IsUltrametricDist F]
   have := secondCountableTopology_GL F (Fin (n + 1))
   have := totallyDisconnectedSpace_subgroup F _ (GSpin QX)
   have := totallyDisconnectedSpace_subgroup F _ (GSpin QY)
-  obtain ⟨T, hT⟩ := exists_tendsto_conj_pow_flagStab hQY hF.stepFlag
+  obtain ⟨T, hT⟩ := exists_tendsto_conj_pow_flagStab (hF.isNondeg hQY') hF.stepFlag
   obtain ⟨L, hL⟩ := hT 1 (one_mem _)
   have h1 : L = 1 := tendsto_nhds_unique (hL 1 (one_mem _)) (by simp)
   have hc : IsClosed (((⊥ : Subgroup ↥(GSpin QX)).prod (flagUnip hF.stepFlag) :
@@ -183,7 +137,7 @@ amenability of the unipotent radical is used in that form (`IsFrameProj.weaklyCo
 over `ℝ` and `ℂ` the statement is the same. -/
 theorem pairTempered_ind [IsUltrametricDist F]
     {R : ParQuot (↥(GSpin QX) × ↥(GSpin QY)) (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))}
-    (hR : IsFrameProj hQY hQY' hF R) [MeasurableSpace (GL (Fin (n + 1)) F)]
+    (hR : IsFrameProj hQY' hF R) [MeasurableSpace (GL (Fin (n + 1)) F)]
     [BorelSpace (GL (Fin (n + 1)) F)] {μ : UnitaryRep (GL (Fin (n + 1)) F)} (hμ : IsTempered μ)
     {ρ : UnitaryRep (↥(GSpin QX) × ↥(GSpin QY'))} (hρ : PairTempered QX QY' ρ) :
     PairTempered QX QY (R.ind (μ.outerTensor ρ)) := by
@@ -213,12 +167,12 @@ theorem pairTempered_ind [IsUltrametricDist F]
 
 end Ind
 
-/-! ## 3. Codimension one -/
+/-! ## 2. Codimension one -/
 
 section CodimOne
 
 variable [PAdicField F] {QX : QuadraticForm F X} {d : GGPData F} {e f : Fin (d.r + 1) → Y}
-  {hQY : IsNondeg QY} {hQY' : IsNondeg QY'}
+  {hQY' : IsNondeg QY'}
   {hF : IsHypFrame QY (LinearMap.range j.toLinearMap) e f}
 
 /-- The quotient map of a parabolic induction datum to its Levi quotient. -/
@@ -234,11 +188,22 @@ section Transport
 variable {c : GGPData F} {E : ↥c.G ≃ₜ* ↥(GSpin QX) × ↥(GSpin QY)} {FW : IsotropicFlag c.QW}
   {FV : IsotropicFlag c.QV}
 
+/-- An isomorphism of the Levi quotient of `c` with `M`. -/
+private abbrev LeviIso (FW : IsotropicFlag c.QW) (FV : IsotropicFlag c.QV) (M : Type) [Group M]
+    [TopologicalSpace M] : Type := c.LeviQuot FW FV ≃ₜ* M
+
+/-- The projection of `R` corresponds under `E` and `T` to the quotient map onto the Levi quotient.
+It is a definition so that the group structures of `M` are not compared at every use. -/
+private def IsLeviCompat {M : Type} [Group M] [TopologicalSpace M]
+    (R : ParQuot (↥(GSpin QX) × ↥(GSpin QY)) M) (E : ↥c.G ≃ₜ* ↥(GSpin QX) × ↥(GSpin QY))
+    (T : LeviIso FW FV M) : Prop :=
+  ∀ (p : ↥(c.whittB FW FV)) (h : E p ∈ R.P), R.q ⟨E p, h⟩ = T (QuotientGroup.mk p)
+
 /-- The induction datum of `c` that corresponds under `E` to induction of `τ` along `R`, where `T`
 is the isomorphism of the Levi quotients. -/
 private def transportData {M : Type} [Group M] [TopologicalSpace M]
     (R : ParQuot (↥(GSpin QX) × ↥(GSpin QY)) M)
-    (hP : ∀ g, g ∈ c.whittB FW FV ↔ E g ∈ R.P) (T : c.LeviQuot FW FV ≃ₜ* M) (τ : UnitaryRep M) :
+    (hP : ∀ g, g ∈ c.whittB FW FV ↔ E g ∈ R.P) (T : LeviIso FW FV M) (τ : UnitaryRep M) :
     c.ParIndData where
   FW := FW
   FV := FV
@@ -255,26 +220,43 @@ private def transportData {M : Type} [Group M] [TopologicalSpace M]
 private theorem parInd_transportData_isEquivalent
     [(haar : Measure (↥(GSpin QX) × ↥(GSpin QY))).IsMulRightInvariant]
     {M : Type} [Group M] [TopologicalSpace M] (R : ParQuot (↥(GSpin QX) × ↥(GSpin QY)) M)
-    (hP : ∀ g, g ∈ c.whittB FW FV ↔ E g ∈ R.P) (T : c.LeviQuot FW FV ≃ₜ* M) (τ : UnitaryRep M)
-    (hq : ∀ (p : ↥(c.whittB FW FV)) (h : E p ∈ R.P), R.q ⟨E p, h⟩ = T (QuotientGroup.mk p)) :
+    (hP : ∀ g, g ∈ c.whittB FW FV ↔ E g ∈ R.P) (T : LeviIso FW FV M) (τ : UnitaryRep M)
+    (hq : IsLeviCompat R E T) :
     (c.parInd (transportData R hP T τ)).IsEquivalent ((R.ind τ).comapCME E) :=
   (transportData R hP T τ).toParQuot.ind_comap_isEquivalent R E hP (.refl ℂ τ.H)
     fun g h h' v => congrArg (fun m => τ.ρ m v) (hq ⟨g, h⟩ h').symm
+
+/-- If `A_G` acts on `τ` through the projection by `χ`, it acts on the induced representation by
+`χ`. -/
+private theorem hasCentralChar_ind_comap
+    [(haar : Measure (↥(GSpin QX) × ↥(GSpin QY))).IsMulRightInvariant]
+    {M : Type} [Group M] [TopologicalSpace M] {R : ParQuot (↥(GSpin QX) × ↥(GSpin QY)) M}
+    (hP : ∀ g, g ∈ c.whittB FW FV ↔ E g ∈ R.P) {T : LeviIso FW FV M} {τ : UnitaryRep M}
+    (hq : IsLeviCompat R E T)
+    {χ : CentralCharOn c} (hχ : (transportData R hP T τ).AGActsBy χ) :
+    HasCentralChar ((R.ind τ).comapCME E) c.AG fun a => (χ.toHom a : ℂ) := fun a => by
+  have hc : E a ∈ Subgroup.center (↥(GSpin QX) × ↥(GSpin QY)) :=
+    Subgroup.mem_center_iff.2 fun g => by
+      obtain ⟨g, rfl⟩ := E.surjective g
+      rw [← map_mul, ← map_mul, Subgroup.mem_center_iff.1 (c.AG_le_center a.2) g]
+  have h := (hP a).1 (c.AG_le_whittB FW FV a.2)
+  rw [UnitaryRep.comapCME_ρ]
+  exact R.ind_rho_eq_smul_of_mem_center hc h
+    ((congrArg τ.ρ (hq ⟨a, c.AG_le_whittB FW FV a.2⟩ h)).trans (hχ a))
 
 /-- The centre `A_G` acts on the transported datum by a character. -/
 private theorem exists_centralCharOn_transportData
     {e f : Fin (n + 1) → Y} {hF : IsHypFrame QY (LinearMap.range j.toLinearMap) e f}
     {R : ParQuot (↥(GSpin QX) × ↥(GSpin QY)) (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))}
-    (hR : IsFrameProj hQY hQY' hF R) (hE : Presents c QX QY E)
+    (hR : IsFrameProj hQY' hF R) (hE : Presents c QX QY E)
     (hP : ∀ g, g ∈ c.whittB FW FV ↔ E g ∈ R.P)
-    (T : c.LeviQuot FW FV ≃ₜ* GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))
-    (hq : ∀ (p : ↥(c.whittB FW FV)) (h : E p ∈ R.P), R.q ⟨E p, h⟩ = T (QuotientGroup.mk p))
+    (T : LeviIso FW FV (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY'))))
+    (hq : IsLeviCompat R E T)
     {μ : UnitaryRep (GL (Fin (n + 1)) F)} (hμ : μ.IsIrreducible)
     {ρ : UnitaryRep (↥(GSpin QX) × ↥(GSpin QY'))}
     (hs : ∀ x ∈ splitCentralGSpin QX, ∀ y ∈ splitCentralGSpin QY', ∃ z : ℂ, ρ.ρ (x, y) = z • 1)
     (ht : ∀ t, ρ.ρ (scalarGSpin QX t, scalarGSpin QY' t) = 1) :
-    ∃ χ : CentralCharOn c, ∀ g : ↥c.AG, (μ.outerTensor ρ).ρ
-      (T (QuotientGroup.mk ⟨g, c.AG_le_whittB FW FV g.2⟩)) = (χ.toHom g : ℂ) • 1 := by
+    ∃ χ : CentralCharOn c, (transportData R hP T (μ.outerTensor ρ)).AGActsBy χ := by
   have hAG : ∀ g : ↥c.AG, E g ∈ R.P := fun g => (hP _).1 (c.AG_le_whittB _ _ g.2)
   refine exists_centralCharOn_of_forall (((μ.outerTensor ρ).comapCME T).comap
     ((QuotientGroup.mk' ((c.whittU FW FV).subgroupOf (c.whittB FW FV))).comp
@@ -292,42 +274,29 @@ private theorem exists_centralCharOn_transportData
       (hR.rho_q_scalarGSpin μ (ht t) (htg ▸ hg'))
     exact congrArg R.q (Subtype.ext htg)
 
-set_option maxHeartbeats 400000 in
-/-- **The transported datum**: an induction datum of `c` with flags `FW`, `FV`, whose inducing
-representation is `μ ⊠ ρ` (along the map `Θ`) and whose induced representation is `R.ind (μ ⊠ ρ)`,
-tempered with a
-central character.  That `D` has the flags `FW`, `FV` and `Θ'` is `Θ` is said by the first
-property, so that `D` can stay opaque. -/
-private theorem exists_transportData
+/-- `𝓛 ≠ 0` for the induced representation can be tested on `c`, with a central character by which
+`A_G` acts on the transported datum. -/
+private theorem exists_pairLpiNeZero_ind_iff
     [(haar : Measure (↥(GSpin QX) × ↥(GSpin QY))).IsMulRightInvariant]
     [MeasurableSpace (GL (Fin (n + 1)) F)] [BorelSpace (GL (Fin (n + 1)) F)]
     {e f : Fin (n + 1) → Y} {hF : IsHypFrame QY (LinearMap.range j.toLinearMap) e f}
     {R : ParQuot (↥(GSpin QX) × ↥(GSpin QY)) (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))}
-    (hR : IsFrameProj hQY hQY' hF R) (hE : Presents c QX QY E)
+    (hR : IsFrameProj hQY' hF R) (hE : Presents c QX QY E)
     (hP : ∀ g, g ∈ c.whittB FW FV ↔ E g ∈ R.P)
-    (T : c.LeviQuot FW FV ≃ₜ* GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))
-    (hq : ∀ (p : ↥(c.whittB FW FV)) (h : E p ∈ R.P), R.q ⟨E p, h⟩ = T (QuotientGroup.mk p))
-    {L : Type} [Group L] [TopologicalSpace L] {i : L ≃ₜ* ↥(GSpin QX) × ↥(GSpin QY')}
-    {Θ : GL (Fin (n + 1)) F × L →* c.LeviQuot FW FV} (hT : ∀ x, T (Θ x) = (x.1, i x.2))
+    (T : LeviIso FW FV (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY'))))
+    (hq : IsLeviCompat R E T)
     {μ : UnitaryRep (GL (Fin (n + 1)) F)} (hμ : IsTempered μ)
-    {ρ : UnitaryRep (↥(GSpin QX) × ↥(GSpin QY'))} (hρ : PairTempered QX QY' ρ) :
-    ∃ (D : c.ParIndData) (Θ' : GL (Fin (n + 1)) F × L →* c.LeviQuot D.FW D.FV)
-      (B : μ.H →ₗ[ℂ] (ρ.comapCME i).H →ₗ[ℂ] D.σ.H) (χ : CentralCharOn c),
-      (∀ p : ∀ FW FV, (GL (Fin (n + 1)) F × L →* c.LeviQuot FW FV) → Prop,
-        p FW FV Θ → p D.FW D.FV Θ') ∧
-      IsOuterTensor Θ' μ (ρ.comapCME i) D.σ B ∧ D.AGActsBy χ ∧
-      c.IsTemperedChi χ ((R.ind (μ.outerTensor ρ)).comapCME E) ∧
-      (c.parInd D).IsEquivalent ((R.ind (μ.outerTensor ρ)).comapCME E) := by
+    {ρ : UnitaryRep (↥(GSpin QX) × ↥(GSpin QY'))} (hρ : PairTempered QX QY' ρ)
+    (ψ : NontrivialAddChar F) (IW : c.IwasawaDatum) :
+    ∃ χ : CentralCharOn c, (transportData R hP T (μ.outerTensor ρ)).AGActsBy χ ∧
+      (PairLpiNeZero ψ QX QY (R.ind (μ.outerTensor ρ)) ↔
+        c.LpiNeZero χ ψ IW ((R.ind (μ.outerTensor ρ)).comapCME E)) := by
   obtain ⟨c', i', χ', hc', hχ'⟩ := id hρ
   obtain ⟨-, hs, ht⟩ := hc'.exists_isTemperedChi_iff.1 ⟨χ', hχ'⟩
   obtain ⟨χ, hχ⟩ := exists_centralCharOn_transportData hR hE hP T hq hμ.1 hs ht
-  have hind := parInd_transportData_isEquivalent R hP T (μ.outerTensor ρ) hq
-  have hcc := GGPData.ParIndData.hasCentralChar_parInd_of_sigma
-    (D := transportData R hP T (μ.outerTensor ρ)) (χ := fun g => (χ.toHom g : ℂ)) hχ
   obtain ⟨χ₂, hχ₂⟩ := (pairTempered_ind hR hμ hρ).exists_isTemperedChi hE
-  exact ⟨transportData R hP T (μ.outerTensor ρ), Θ, _, χ, fun _ h => h,
-    (isOuterTensor_outerTensor μ ρ).comapCME_right hT, hχ,
-    ⟨hχ₂.weaklyContainedIn, hcc.of_equiv hind⟩, hind⟩
+  exact ⟨χ, hχ, pairLpiNeZero_iff hE
+    ⟨hχ₂.weaklyContainedIn, hasCentralChar_ind_comap hP hq hχ⟩ IW⟩
 
 end Transport
 
@@ -339,7 +308,7 @@ radical followed by the inverse of the mirabolic Levi map, up to `a` and `b`.  T
 `GSpin(W) × GSpin(V)` change places. -/
 private theorem q_eq_of_isMirabolicLeviMap
     {R : ParQuot (↥(GSpin QX) × ↥(GSpin QY))
-      (GL (Fin (d.r + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))} (hR : IsFrameProj hQY hQY' hF R)
+      (GL (Fin (d.r + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))} (hR : IsFrameProj hQY' hF R)
     {a : d.QV.IsometryEquiv QX} {b : d.QW.IsometryEquiv QY'}
     {γ : d.auxData.QV.IsometryEquiv QY} (hγj : ∀ w, γ (d.auxEmbW w) = j (b w))
     (hγe : ∀ k, γ (d.auxE k) = e k) (hγf : ∀ k, γ (d.auxF k) = f k)
@@ -353,6 +322,7 @@ private theorem q_eq_of_isMirabolicLeviMap
     R.q ⟨E p, h⟩ = ((Θ.symm (QuotientGroup.mk p)).1,
       GSpin.map a.toIsometry d.nondeg_QV (d.snd (Θ.symm (QuotientGroup.mk p)).2),
       GSpin.map b.toIsometry d.nondeg (d.fst (Θ.symm (QuotientGroup.mk p)).2)) := by
+  have hQY := hF.isNondeg hQY'
   have hflag := d.isHypFrame_aux.stepFlag_map hF γ hγe
   set A := (Θ.symm (QuotientGroup.mk p)).1
   set g := (Θ.symm (QuotientGroup.mk p)).2
@@ -394,33 +364,35 @@ private theorem q_eq_of_isMirabolicLeviMap
   rw [h4, hR.q_eq _ _ hs, flagProj_glLeviHom]
 
 /-- The isomorphism `E` of the group of `d.auxData` with `GSpin(X) × GSpin(Y)`, and the isomorphism
-of the Levi quotients, for `V(d) ≅ X`, `W(d) ≅ Y'` and a frame of `d.r + 1` pairs. -/
+of the Levi quotients, for `V(d) ≅ X`, `W(d) ≅ Y'` and a frame of `d.r + 1` pairs.  Of the two flags
+only what the comparison of `𝓛` needs is recorded. -/
 private theorem exists_presents_auxData
     {R : ParQuot (↥(GSpin QX) × ↥(GSpin QY))
-      (GL (Fin (d.r + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))} (hR : IsFrameProj hQY hQY' hF R)
+      (GL (Fin (d.r + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))} (hR : IsFrameProj hQY' hF R)
     (a : d.QV.IsometryEquiv QX) (b : d.QW.IsometryEquiv QY')
     {i : ↥d.G ≃ₜ* ↥(GSpin QX) × ↥(GSpin QY')}
     (hi : ∀ g, i g = (GSpin.map a.toIsometry d.nondeg_QV (d.snd g),
       GSpin.map b.toIsometry d.nondeg (d.fst g))) :
-    ∃ (E : ↥d.auxData.G ≃ₜ* ↥(GSpin QX) × ↥(GSpin QY))
-      (Θ : (GL (Fin (d.r + 1)) F × ↥d.G) ≃ₜ*
-        d.auxData.LeviQuot (.bot _) d.isHypFrame_aux.stepFlag)
-      (T : d.auxData.LeviQuot (.bot _) d.isHypFrame_aux.stepFlag ≃ₜ*
-        GL (Fin (d.r + 1)) F × (↥(GSpin QX) × ↥(GSpin QY'))),
+    ∃ (FW : IsotropicFlag d.auxData.QW) (FV : IsotropicFlag d.auxData.QV)
+      (E : ↥d.auxData.G ≃ₜ* ↥(GSpin QX) × ↥(GSpin QY))
+      (Θ : (GL (Fin (d.r + 1)) F × ↥d.G) ≃ₜ* d.auxData.LeviQuot FW FV)
+      (T : LeviIso FW FV (GL (Fin (d.r + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))),
+      (FW.top = ⊥ ∧ FV.len ≤ 1 ∧ FV.top = Submodule.span F (Set.range d.auxE)) ∧
       Presents d.auxData QX QY E ∧ GGPData.IsMirabolicLeviMap Θ.toMulEquiv.toMonoidHom ∧
-      (∀ x, T (Θ x) = (x.1, i x.2)) ∧
-      (∀ g, g ∈ d.auxData.whittB (.bot _) d.isHypFrame_aux.stepFlag ↔ E g ∈ R.P) ∧
-      ∀ (p : ↥(d.auxData.whittB (.bot _) d.isHypFrame_aux.stepFlag)) (h : E p ∈ R.P),
-        R.q ⟨E p, h⟩ = T (QuotientGroup.mk p) := by
+      (∀ x, T (Θ x) = (x.1, i x.2)) ∧ (∀ g, g ∈ d.auxData.whittB FW FV ↔ E g ∈ R.P) ∧
+      IsLeviCompat R E T := by
   obtain ⟨γ, hγj, hγe, hγf⟩ :=
-    d.isHypFrame_aux.exists_isometryEquiv_extend d.nondeg hQY' hF b
+    d.isHypFrame_aux.exists_isometryEquiv_extend d.nondeg hF b
   obtain ⟨E, hE⟩ := exists_continuousMulEquiv_of_isometryEquiv d.auxData
     (d.auxIso.symm.trans a) γ
+  have hQY := hF.isNondeg hQY'
   have hflag := d.isHypFrame_aux.stepFlag_map hF γ hγe
   obtain ⟨Θ, hΘ⟩ := GGPData.exists_isMirabolicLeviMap (d := d) (FW := .bot _)
     (FV := d.isHypFrame_aux.stepFlag) rfl d.isHypFrame_aux.stepFlag_len
     d.isHypFrame_aux.stepFlag_top
-  refine ⟨E, Θ, Θ.symm.trans ((ContinuousMulEquiv.refl _).prodCongr i), .inl ⟨_, γ, hE⟩, hΘ,
+  refine ⟨.bot _, d.isHypFrame_aux.stepFlag, E, Θ,
+    Θ.symm.trans ((ContinuousMulEquiv.refl _).prodCongr i),
+    ⟨rfl, d.isHypFrame_aux.stepFlag_len, d.isHypFrame_aux.stepFlag_top⟩, .inl ⟨_, γ, hE⟩, hΘ,
     fun x => congrArg ((ContinuousMulEquiv.refl _).prodCongr i) (Θ.symm_apply_apply x),
     fun g => ?_, fun p h => ?_⟩
   · rw [hR.mem_P, hE, ← hflag]
@@ -430,13 +402,43 @@ private theorem exists_presents_auxData
   · rw [q_eq_of_isMirabolicLeviMap hR hγj hγe hγf hE rfl hΘ p h]
     exact Prod.ext rfl (hi _).symm
 
-set_option maxHeartbeats 400000 in
+/-- The comparison of `𝓛` for the induced representation on `d.auxData` with `𝓛` for `ρ` on `d`, in
+terms of the isomorphisms of `exists_presents_auxData`. -/
+private theorem lpiNeZero_ind_comap_iff
+    [(haar : Measure (↥(GSpin QX) × ↥(GSpin QY))).IsMulRightInvariant]
+    {R : ParQuot (↥(GSpin QX) × ↥(GSpin QY))
+      (GL (Fin (d.r + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))}
+    [MeasurableSpace (GL (Fin (d.r + 1)) F)] [BorelSpace (GL (Fin (d.r + 1)) F)]
+    {μ : UnitaryRep (GL (Fin (d.r + 1)) F)} (hμ : IsTempered μ)
+    {ρ : UnitaryRep (↥(GSpin QX) × ↥(GSpin QY'))} {i : ↥d.G ≃ₜ* ↥(GSpin QX) × ↥(GSpin QY')}
+    {χ : CentralCharOn d} (hχ : d.IsTemperedChi χ (ρ.comapCME i))
+    {FW : IsotropicFlag d.auxData.QW} {FV : IsotropicFlag d.auxData.QV} (hW : FW.top = ⊥)
+    (hlen : FV.len ≤ 1) (hV : FV.top = Submodule.span F (Set.range d.auxE))
+    {E : ↥d.auxData.G ≃ₜ* ↥(GSpin QX) × ↥(GSpin QY)}
+    {Θ : (GL (Fin (d.r + 1)) F × ↥d.G) ≃ₜ* d.auxData.LeviQuot FW FV}
+    {T : LeviIso FW FV (GL (Fin (d.r + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))}
+    (hΘ : GGPData.IsMirabolicLeviMap Θ.toMulEquiv.toMonoidHom) (hT : ∀ x, T (Θ x) = (x.1, i x.2))
+    (hP : ∀ g, g ∈ d.auxData.whittB FW FV ↔ E g ∈ R.P)
+    (hq : IsLeviCompat R E T) {χ₁ : CentralCharOn d.auxData}
+    (hχ₁ : (transportData R hP T (μ.outerTensor ρ)).AGActsBy χ₁) (ψ : NontrivialAddChar F)
+    (IW₁ : d.auxData.IwasawaDatum) (IW : d.IwasawaDatum) :
+    d.auxData.LpiNeZero χ₁ ψ IW₁ ((R.ind (μ.outerTensor ρ)).comapCME E) ↔
+      d.LpiNeZero χ ψ IW (ρ.comapCME i) := by
+  -- the explicit arguments keep the unification of the group of `d.auxData` cheap
+  have h := parInd_transportData_isEquivalent (c := d.auxData) (FW := FW) (FV := FV) (E := E)
+    (QX := QX) (QY := QY) (M := GL (Fin (d.r + 1)) F × (↥(GSpin QX) × ↥(GSpin QY'))) R hP T
+    (μ.outerTensor ρ) hq
+  exact (GGPData.exists_Lpi_ne_zero_iff_of_isEquivalent χ₁ ψ IW₁ h).symm.trans
+    (GGPData.lpiNeZero_parInd_iff_of_isOuterTensor
+      (D := transportData R hP T (μ.outerTensor ρ)) hW hlen hV hχ₁ hμ hχ hΘ
+      ((isOuterTensor_outerTensor μ ρ).comapCME_right hT) ψ IW₁ IW)
+
 /-- **Removing one frame in codimension one**, for a datum `d` with `V(d) ≅ X`, `W(d) ≅ Y'` and a
 frame of `d.r + 1` pairs. -/
 private theorem pairLpiNeZero_ind_iff_aux
     [(haar : Measure (↥(GSpin QX) × ↥(GSpin QY))).IsMulRightInvariant]
     {R : ParQuot (↥(GSpin QX) × ↥(GSpin QY))
-      (GL (Fin (d.r + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))} (hR : IsFrameProj hQY hQY' hF R)
+      (GL (Fin (d.r + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))} (hR : IsFrameProj hQY' hF R)
     [MeasurableSpace (GL (Fin (d.r + 1)) F)] [BorelSpace (GL (Fin (d.r + 1)) F)]
     {μ : UnitaryRep (GL (Fin (d.r + 1)) F)} (hμ : IsTempered μ)
     {ρ : UnitaryRep (↥(GSpin QX) × ↥(GSpin QY'))} (hρ : PairTempered QX QY' ρ)
@@ -449,19 +451,12 @@ private theorem pairLpiNeZero_ind_iff_aux
   obtain ⟨χ, hχ⟩ := hρ.exists_isTemperedChi hd
   obtain ⟨IW₁⟩ := d.auxData.exists_iwasawaDatum
   obtain ⟨IW⟩ := d.exists_iwasawaDatum
-  obtain ⟨E, Θ, T, hE, hΘ, hT, hP, hq⟩ :=
-    exists_presents_auxData (d := d) (hQY := hQY) (hQY' := hQY') (hF := hF) (R := R) hR a b
-      (i := i) hi
-  obtain ⟨D, Θ', B, χ₁, hD, hB, hχ₁, hT₁, hind⟩ := exists_transportData (c := d.auxData)
-    (E := E) (FW := .bot _) (FV := d.isHypFrame_aux.stepFlag) (hQY := hQY) (hQY' := hQY')
-    (hF := hF) (R := R) hR hE hP T hq (L := ↥d.G) (i := i) (Θ := Θ.toMulEquiv.toMonoidHom) hT
-    (μ := μ) hμ (ρ := ρ) hρ
-  obtain ⟨h1, h2, h3, h4⟩ := hD (fun FW FV j => FW.top = ⊥ ∧ FV.len ≤ 1 ∧
-    FV.top = Submodule.span F (Set.range d.auxE) ∧ GGPData.IsMirabolicLeviMap j)
-    ⟨rfl, d.isHypFrame_aux.stepFlag_len, d.isHypFrame_aux.stepFlag_top, hΘ⟩
-  rw [pairLpiNeZero_iff hE hT₁ IW₁, pairLpiNeZero_iff hd hχ IW,
-    ← GGPData.lpiNeZero_parInd_iff_of_isOuterTensor h1 h2 h3 hχ₁ hμ hχ h4 hB ψ IW₁ IW]
-  exact (GGPData.exists_Lpi_ne_zero_iff_of_isEquivalent χ₁ ψ IW₁ hind).symm
+  obtain ⟨FW, FV, E, Θ, T, ⟨hW, hlen, hV⟩, hE, hΘ, hT, hP, hq⟩ :=
+    exists_presents_auxData (d := d) (hQY' := hQY') (hF := hF) (R := R) hR a b (i := i) hi
+  obtain ⟨χ₁, hχ₁, h⟩ := exists_pairLpiNeZero_ind_iff (c := d.auxData) (FW := FW) (FV := FV)
+    (E := E) (n := d.r) (QX := QX) (QY := QY) (R := R) hR hE hP T hq hμ hρ ψ IW₁
+  exact h.trans ((lpiNeZero_ind_comap_iff hμ hχ hW hlen hV hΘ hT hP hq hχ₁ ψ IW₁ IW).trans
+    (pairLpiNeZero_iff hd hχ IW).symm)
 
 end CodimOne
 
@@ -469,14 +464,22 @@ end CodimOne
 pp. 172–180): for `Y = Y' ⊥ H^{n+1}` with `dim Y = dim X + 1`, `μ` irreducible tempered on
 `GL_{n+1}` and `ρ` tempered with a central character on `GSpin(X) × GSpin(Y')`,
 `𝓛_{i(μ ⊠ ρ)} ≠ 0` if and only if `𝓛_ρ ≠ 0`.  In the pair `{X, Y'}` the larger space is `X`, in
-`{X, Y}` it is `Y`.  It is stated over a `p`-adic field because `PairLpiNeZero` is; the statement
-over `ℝ` and `ℂ` is the same. -/
+`{X, Y}` it is `Y`.
+
+The hypothesis on `ρ` is needed (argued by hand, not formalized): for `Y'` a hyperbolic plane,
+`X = Y' ⊥ ⟨1⟩`, `n = 0`, `μ = 1` and `ρ = (ρ_X ⊠ 1) ⊕ (ρ_X ⊠ η)`, with `ρ_X` irreducible tempered
+and trivial on scalars, and `η ≠ 1` a unitary character of `GSpin(Y')` trivial on scalars, the left
+side is true and the right side false, since the split centre `GSpin(Y')` does not act on `ρ` by
+scalars.
+
+It is stated over a `p`-adic field because `PairLpiNeZero` is; the statement over `ℝ` and `ℂ` is the
+same. -/
 theorem pairLpiNeZero_ind_iff_of_finrank_eq [PAdicField F]
     [(haar : Measure (↥(GSpin QX) × ↥(GSpin QY))).IsMulRightInvariant] {e f : Fin (n + 1) → Y}
-    {hQY : IsNondeg QY} {hQY' : IsNondeg QY'}
+    {hQY' : IsNondeg QY'}
     {hF : IsHypFrame QY (LinearMap.range j.toLinearMap) e f}
     {R : ParQuot (↥(GSpin QX) × ↥(GSpin QY)) (GL (Fin (n + 1)) F × (↥(GSpin QX) × ↥(GSpin QY')))}
-    (hR : IsFrameProj hQY hQY' hF R) (hd : finrank F Y = finrank F X + 1)
+    (hR : IsFrameProj hQY' hF R) (hd : finrank F Y = finrank F X + 1)
     [MeasurableSpace (GL (Fin (n + 1)) F)] [BorelSpace (GL (Fin (n + 1)) F)]
     {μ : UnitaryRep (GL (Fin (n + 1)) F)} (hμ : IsTempered μ)
     {ρ : UnitaryRep (↥(GSpin QX) × ↥(GSpin QY'))} (hρ : PairTempered QX QY' ρ)
@@ -485,9 +488,7 @@ theorem pairLpiNeZero_ind_iff_of_finrank_eq [PAdicField F]
   obtain ⟨d, i, χ, hc, -⟩ := id hρ
   have hdY := hF.finrank_add
   rw [LinearMap.finrank_range_of_inj (injective_of_isNondeg j hQY')] at hdY
-  have hdV : finrank F d.V = finrank F (Fin d.m → F) + (2 * d.r + 1) := by
-    change finrank F ((Fin d.m → F) × (Fin (2 * d.r + 1) → F)) = _
-    rw [finrank_prod, finrank_fin_fun F (n := 2 * d.r + 1)]
+  have hdV := d.finrank_V
   rcases hc with ⟨a, b, -⟩ | ⟨a, b, hi⟩
   · have h1 := a.toLinearEquiv.finrank_eq
     have h2 := b.toLinearEquiv.finrank_eq

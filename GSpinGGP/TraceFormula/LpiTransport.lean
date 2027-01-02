@@ -12,6 +12,10 @@ import GSpinGGP.GGP.GGPIsoOfIsometry
 An isomorphism `Φ` of GGP triples carries the explicit intertwining `𝓛_π` to a positive multiple of
 `𝓛_{π ∘ Φ}` (the constant compares the Haar measures of `H/A_{G,H}`).  In particular `𝓛_π ≠ 0` is
 invariant.
+
+Stated over a `p`-adic field because `GGPIso` and `GGPData.Lpi` are; over `ℝ` and `ℂ` the
+statements are the same, with the smooth vectors of the real or complex group and the archimedean
+`ξ`-integral.
 -/
 
 noncomputable section
@@ -24,27 +28,6 @@ namespace GSpinGGP
 namespace GGPIso
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d d' : GGPData F}
-
-/-- `H(F) ≅ H'(F)` for an isomorphism of GGP triples. -/
-def toCMEH (Φ : GGPIso d d') : ↥d.H ≃ₜ* ↥d'.H where
-  toFun h := ⟨Φ.e h, (Φ.mem_H h).1 h.2⟩
-  invFun h := ⟨Φ.e.symm h, (Φ.mem_H_iff _).2 (by rw [Φ.e.apply_symm_apply]; exact h.2)⟩
-  left_inv h := Subtype.ext (Φ.e.symm_apply_apply _)
-  right_inv h := Subtype.ext (Φ.e.apply_symm_apply _)
-  map_mul' h h' := Subtype.ext (map_mul Φ.e _ _)
-  continuous_toFun := (Φ.continuous_e.comp continuous_subtypeVal).subtype_mk _
-  continuous_invFun := (Φ.continuous_e_symm.comp continuous_subtypeVal).subtype_mk _
-
-private theorem map_AGHinH (Φ : GGPIso d d') :
-    d.AGHinH.map Φ.toCMEH.toMulEquiv.toMonoidHom = d'.AGHinH := by
-  ext h
-  constructor
-  · rintro ⟨a, ha, rfl⟩
-    exact (Φ.mem_AGH_iff _).1 ha
-  · intro hh
-    refine ⟨Φ.toCMEH.symm h, (Φ.mem_AGH_iff _).2 ?_, Φ.toCMEH.apply_symm_apply h⟩
-    change Φ.e (Φ.e.symm h) ∈ _
-    rw [Φ.e.apply_symm_apply]; exact hh
 
 /-- Transport of integrals over `H(F)/A_{G,H}(F)`, up to a positive constant. -/
 private theorem exists_integral_out_eq (Φ : GGPIso d d') : ∃ c : ℝ, 0 < c ∧ ∀ f : ↥d'.H → ℂ,
@@ -121,6 +104,7 @@ theorem exists_Lpi_ne_zero_iff (Φ : GGPIso d d') {χ : CentralCharOn d}
   refine exists_congr fun e => and_congr_right fun he => exists_congr fun e' =>
     and_congr_right fun he' => not_congr ?_
   rw [h e he e' he', smul_eq_zero, or_iff_right hc.ne']
+
 end GGPIso
 
 namespace GGPData
@@ -129,7 +113,8 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d d' : GGPData F
 
 /-- **`𝓛_π ≠ 0` depends only on the isometry classes of `W` and `V`** (Thesis §9.3): isometries
 `a : W ≅ W'`, `b : V ≅ V'`, not assumed compatible, carry `𝓛_{π'} ≠ 0` to `𝓛_π ≠ 0`, where
-`π = π' ∘ (GSpin(a), GSpin(b))`. -/
+`π = π' ∘ (GSpin(a), GSpin(b))`.  Stated over a `p`-adic field because `GGPData.Lpi` and `GGPIso`
+are; over `ℝ` and `ℂ` the statement is the same. -/
 theorem lpiNeZero_iff_of_isometryEquiv (a : d.QW.IsometryEquiv d'.QW)
     (b : d.QV.IsometryEquiv d'.QV) {χ : CentralCharOn d} {χ' : CentralCharOn d'}
     {π : UnitaryRep ↥d.G} {π' : UnitaryRep ↥d'.G} (hπ : d.IsTemperedChi χ π)
