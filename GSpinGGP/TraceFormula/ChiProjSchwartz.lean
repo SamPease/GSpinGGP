@@ -212,6 +212,20 @@ theorem const_mul_mem_HCSchwartzChi {IW : d.IwasawaDatum} {f : ↥d.G → ℂ}
     (hf : f ∈ d.HCSchwartzChi χ IW) (c : ℂ) : (fun g => c * f g) ∈ d.HCSchwartzChi χ IW :=
   ⟨fun a g => by simp only [hf.1 a g]; ring, hf.2.smul c⟩
 
+/-- `𝒞(A_G(F)\G(F), χ⁻¹)` is stable under finite sums. -/
+theorem sum_mem_HCSchwartzChi {IW : d.IwasawaDatum} {ι : Type*} (s : Finset ι)
+    {f : ι → ↥d.G → ℂ} (hf : ∀ i ∈ s, f i ∈ d.HCSchwartzChi χ IW) :
+    (fun g => ∑ i ∈ s, f i g) ∈ d.HCSchwartzChi χ IW := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact ⟨fun _ _ => by simp, .zero F _ _ d.isClosed_G⟩
+  | insert i s hi ih =>
+    have h1 := hf i (Finset.mem_insert_self i s)
+    have h2 := ih fun j hj => hf j (Finset.mem_insert_of_mem hj)
+    simp only [Finset.sum_insert hi]
+    exact ⟨fun a g => (congrArg₂ (· + ·) (h1.1 a g) (h2.1 a g)).trans (mul_add _ _ _).symm,
+      h1.2.add h2.2⟩
+
 /-- **Integration of `P_χ f` over `A_G(F)\G(F)` against a coefficient** of a representation `π` with
 central character `χ` on `A_G(F)`: there is one `c > 0`, depending on the measure `m` only, with
 `∫_{G(F)} f(g) ⟨w, π(g) v⟩ dg = c ∫_{A_G(F)\G(F)} P_χ f(g) ⟨w, π(g) v⟩ dm(g)` whenever the left side

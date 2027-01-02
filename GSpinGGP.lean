@@ -849,6 +849,8 @@ import GSpinGGP.Foundations.OscillatoryIntegral
 import GSpinGGP.TraceFormula.ParIndSmoothCoeff
 import GSpinGGP.TraceFormula.LpiSmooth
 import GSpinGGP.TraceFormula.WavePacketForm
+import GSpinGGP.TraceFormula.KernelOperator
+import GSpinGGP.Sanity.KernelOperator
 import GSpinGGP.TraceFormula.SpectralPlancherel
 import GSpinGGP.TraceFormula.LpiNonvanishing
 import GSpinGGP.Sanity.LpiSmooth

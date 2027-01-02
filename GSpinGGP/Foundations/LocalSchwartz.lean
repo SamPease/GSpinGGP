@@ -47,6 +47,7 @@ be `p`-adic or `ℝ`; for `F = ℂ` the group is regarded as a real Lie group.
 
 * `localIsSchwartz_iff`, `localIsWeakSchwartz_iff`, `localIsWeakContinuous_iff`: the conditions for
   `F` non-archimedean; `…_iff_of_not_isUltrametricDist`: for `F` archimedean and `G` closed.
+* `LocalIsSchwartz.zero`, `.add`, `.smul`: Schwartz functions form a vector space.
 * `LocalIsWeakSchwartz.zero`, `.add`, `.smul`: weak Schwartz functions form a vector space.
 * `LocalIsSchwartz.localIsWeakSchwartz`: `𝒞 ⊆ 𝒞^w`.
 * `LocalIsSchwartz.of_le_weight`, `LocalIsWeakSchwartz.of_le_weight`,
@@ -124,6 +125,24 @@ theorem HasGrowth.smul (a : ℂ) (hf : HasGrowth Ξ σ n f) : HasGrowth Ξ σ n 
   refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg a)
   rw [← mul_assoc]
   exact hC ⟨g, rfl⟩
+
+theorem HasDecay.zero (Ξ σ : G → ℝ) (n : ℕ) : HasDecay Ξ σ n (0 : G → ℂ) :=
+  ⟨0, by rintro _ ⟨g, rfl⟩; simp⟩
+
+theorem HasDecay.add (hf : HasDecay Ξ σ n f) (hf' : HasDecay Ξ σ n f') :
+    HasDecay Ξ σ n (f + f') := by
+  obtain ⟨C, hC⟩ := hf
+  obtain ⟨C', hC'⟩ := hf'
+  refine ⟨max C 0 + max C' 0, Set.forall_mem_range.2 fun g => ?_⟩
+  have h1 := (hC ⟨g, rfl⟩).trans (le_max_left C 0)
+  have h2 := (hC' ⟨g, rfl⟩).trans (le_max_left C' 0)
+  simp only [mul_assoc] at h1 h2 ⊢
+  rcases le_or_gt 0 ((Ξ g)⁻¹ * σ g ^ n) with h | h
+  · refine le_trans ?_ (add_le_add h1 h2)
+    rw [← add_mul]
+    exact mul_le_mul_of_nonneg_right (norm_add_le _ _) h
+  · exact (mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) h.le).trans
+      (add_nonneg (le_max_right _ _) (le_max_right _ _))
 
 theorem HasDecay.smul (a : ℂ) (hf : HasDecay Ξ σ n f) : HasDecay Ξ σ n (a • f) := by
   obtain ⟨C, hC⟩ := hf
@@ -343,14 +362,31 @@ theorem IsSchwartz.smul (a : ℂ) (hf : IsSchwartz L Ξ σ f) : IsSchwartz L Ξ 
   rw [leftDerivWord, derivWord_smul, rightDerivWord, derivWord_smul]
   exact (hf.2 Xs Ys n).smul a
 
+theorem IsSchwartz.add (hf : IsSchwartz L Ξ σ f) (hf' : IsSchwartz L Ξ σ f') :
+    IsSchwartz L Ξ σ (f + f') := by
+  refine ⟨hf.1.add hf'.1, fun Xs Ys n => ?_⟩
+  have h := fun {f₀ : G → ℂ} (h₀ : ContMDiff 𝓘(ℝ, L.E) 𝓘(ℝ, ℂ) ∞ f₀) =>
+    contMDiff_derivWord L contMDiff_mulRightInvariantVectorField_infty h₀ Ys
+  rw [leftDerivWord, derivWord_add L contMDiff_mulRightInvariantVectorField_infty hf.1 hf'.1,
+    rightDerivWord, derivWord_add L contMDiff_mulInvariantVectorField_infty (h hf.1) (h hf'.1)]
+  exact (hf.2 Xs Ys n).add (hf'.2 Xs Ys n)
+
+private theorem derivWord_zero (L : RealLieStructure G)
+    (V : GroupLieAlgebra 𝓘(ℝ, L.E) G → ∀ g : G, TangentSpace 𝓘(ℝ, L.E) g) (Xs) :
+    derivWord L V Xs 0 = 0 := by
+  simpa only [zero_smul] using derivWord_smul L (V := V) 0 0 Xs
+
+/-- The zero function is a Schwartz function. -/
+theorem IsSchwartz.zero (L : RealLieStructure G) (Ξ σ : G → ℝ) : IsSchwartz L Ξ σ 0 := by
+  refine ⟨contMDiff_const, fun Xs Ys n => ?_⟩
+  rw [leftDerivWord, derivWord_zero, rightDerivWord, derivWord_zero]
+  exact .zero Ξ σ n
+
 /-- The zero function is a weak Schwartz function. -/
 theorem IsWeakSchwartzOfDegree.zero (L : RealLieStructure G) (Ξ σ : G → ℝ) (n : ℕ) :
     IsWeakSchwartzOfDegree L Ξ σ n 0 := by
-  have h0 : ∀ {V : GroupLieAlgebra 𝓘(ℝ, L.E) G → ∀ g : G, TangentSpace 𝓘(ℝ, L.E) g} (Xs),
-      derivWord L V Xs 0 = 0 := fun {V} Xs => by
-    simpa only [zero_smul] using derivWord_smul L (V := V) 0 0 Xs
   refine ⟨contMDiff_const, fun Xs Ys => ?_⟩
-  rw [leftDerivWord, h0, rightDerivWord, h0]
+  rw [leftDerivWord, derivWord_zero, rightDerivWord, derivWord_zero]
   exact .zero Ξ σ n
 
 theorem IsWeakSchwartzOfDegree.add (hΞ : ∀ g, 0 ≤ Ξ g) (hσ : ∀ g, 0 ≤ σ g)
@@ -593,6 +629,29 @@ theorem LocalIsSchwartz.smul (a : ℂ) (hf : LocalIsSchwartz F Ξ σ f) :
   · cases hL : archLieStructure? F G with
     | none => rw [hL] at hf; exact hf
     | some L => rw [hL] at hf; exact LieRep.IsSchwartz.smul a hf
+
+variable (F Ξ σ) in
+/-- `0` is a Schwartz function, for closed `G`. -/
+theorem LocalIsSchwartz.zero (hG : IsClosed (G : Set Aˣ)) :
+    LocalIsSchwartz F Ξ σ (0 : ↥G → ℂ) := by
+  by_cases h : IsUltrametricDist F
+  · obtain ⟨hK, -⟩ := localIsWeakSchwartz_iff.1 (LocalIsWeakSchwartz.zero F Ξ σ hG)
+    exact localIsSchwartz_iff.2 ⟨hK, .zero Ξ σ⟩
+  · exact (localIsSchwartz_iff_of_not_isUltrametricDist h hG).2 (.zero _ Ξ σ)
+
+theorem LocalIsSchwartz.add (hf : LocalIsSchwartz F Ξ σ f) (hf' : LocalIsSchwartz F Ξ σ f') :
+    LocalIsSchwartz F Ξ σ (f + f') := by
+  unfold LocalIsSchwartz at hf hf' ⊢
+  split_ifs at hf hf' ⊢
+  · have := isTopologicalRing_of_moduleTopology F A
+    obtain ⟨⟨K₁, h₁o, h₁c, h₁⟩, hn⟩ := hf
+    obtain ⟨⟨K₂, h₂o, -, h₂⟩, hm⟩ := hf'
+    exact ⟨⟨K₁ ⊓ K₂, h₁o.inter h₂o, h₁c.inter_right (K₂.isClosed_of_isOpen h₂o), fun k hk g =>
+      ⟨congrArg₂ (· + ·) (h₁ k hk.1 g).1 (h₂ k hk.2 g).1,
+        congrArg₂ (· + ·) (h₁ k hk.1 g).2 (h₂ k hk.2 g).2⟩⟩, fun n => (hn n).add (hm n)⟩
+  · cases hL : archLieStructure? F G with
+    | none => rw [hL] at hf; exact hf
+    | some L => rw [hL] at hf hf'; exact LieRep.IsSchwartz.add hf hf'
 
 /-! #### Monotonicity in the weight `Ξ` -/
 
