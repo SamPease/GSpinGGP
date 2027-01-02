@@ -247,6 +247,12 @@ theorem xi_one (ψ : AddChar F Circle) : d.xi ψ 1 = 1 := by
   rw [lam_one, AddChar.map_zero_eq_one]
   rfl
 
+/-- When `r = 0`, `λ ≡ 0` and `ξ ≡ 1` on `H`. -/
+theorem xi_eq_one_of_r_eq_zero (hr : d.r = 0) (ψ : AddChar F Circle) (h : ↥d.H) :
+    d.xi ψ h = 1 := by
+  have : IsEmpty (Fin d.r) := by rw [hr]; infer_instance
+  rw [xi, show d.lam h = 0 from Finset.sum_of_isEmpty _, AddChar.map_zero_eq_one, Circle.coe_one]
+
 /-- `λ(h⁻¹) = -λ(h)`. -/
 theorem lam_inv (h : ↥d.H) : d.lam h⁻¹ = -d.lam h :=
   eq_neg_of_add_eq_zero_left (by rw [← d.lam_mul, inv_mul_cancel, lam_one])

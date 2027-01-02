@@ -218,18 +218,13 @@ theorem sum_mem_HCSchwartzChi {IW : d.IwasawaDatum} {ι : Type*} (s : Finset ι)
     (fun g => ∑ i ∈ s, f i g) ∈ d.HCSchwartzChi χ IW := by
   classical
   induction s using Finset.induction_on with
-  | empty =>
-    have := totallyDisconnectedSpace_subgroup F d.ambient d.G
-    obtain ⟨K, hKo, hKc, -⟩ :=
-      exists_compactOpenSubgroup_subset (Set.univ : Set ↥d.G) Filter.univ_mem
-    exact (d.mem_HCSchwartzChi_iff χ).2 ⟨⟨K, hKo, hKc, fun _ _ _ => ⟨rfl, rfl⟩⟩,
-      fun _ _ => by simp, fun n => ⟨0, by rintro _ ⟨g, rfl⟩; simp⟩⟩
+  | empty => exact ⟨fun _ _ => by simp, .zero F _ _ d.isClosed_G⟩
   | insert i s hi ih =>
     have h1 := hf i (Finset.mem_insert_self i s)
     have h2 := ih fun j hj => hf j (Finset.mem_insert_of_mem hj)
     simp only [Finset.sum_insert hi]
     exact ⟨fun a g => (congrArg₂ (· + ·) (h1.1 a g) (h2.1 a g)).trans (mul_add _ _ _).symm,
-      h1.2.add IW.toIwasawaDecomp.xi_nonneg d.isLogNorm_logNormModAG.nonneg h2.2⟩
+      h1.2.add h2.2⟩
 
 /-- **Integration of `P_χ f` over `A_G(F)\G(F)` against a coefficient** of a representation `π` with
 central character `χ` on `A_G(F)`: there is one `c > 0`, depending on the measure `m` only, with
