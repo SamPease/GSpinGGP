@@ -834,6 +834,19 @@ theorem exists_isCompact_zpow_of_mem_whittU {FW : IsotropicFlag d.QW} {FV : Isot
   · show d.snd (u ^ k) ∈ CV
     rw [map_zpow]; exact hV k
 
+/-- **`U(F)` is unimodular**: all powers of an element of `U(F)` lie in one compact set
+(`exists_isCompact_zpow_of_mem_whittU`), so the modular character is trivial.  The proof by
+bounded powers is `p`-adic; over `ℝ` and `ℂ` the same statement holds because `U` is unipotent
+(`det Ad = 1` on `𝔲`). -/
+theorem isMulRightInvariant_haar_whittU (d : GGPData F) (FW : IsotropicFlag d.QW)
+    (FV : IsotropicFlag d.QV) :
+    (MeasureTheory.Measure.haar :
+      MeasureTheory.Measure ↥(d.whittU FW FV)).IsMulRightInvariant := ⟨fun u => by
+  obtain ⟨C, hC, hCu⟩ := exists_isCompact_zpow_of_mem_whittU u.property
+  exact map_mul_right_haar_of_zpow_mem_compact
+    ((d.isClosed_whittU FW FV).isClosedEmbedding_subtypeVal.isCompact_preimage hC)
+    fun k => by simpa using hCu k⟩
+
 variable (d) in
 /-- **A reduced flag Levi datum**: the weight-`0` spaces `W̃`, `Ṽ` (complements of `Z` in `Z^⊥`,
 isometric to `Z^⊥/Z`; the `GSpin`-factors of `M`) are not hyperbolic planes.  Every `P` and `M` arise from a reduced datum:

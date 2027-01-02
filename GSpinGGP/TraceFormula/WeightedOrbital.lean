@@ -347,13 +347,13 @@ theorem exists_isCompact_conj_mem (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) 
     ((eventually_mem_lie_of_expA_mem d).mono fun _ h g hg => h ⟨g, hg⟩)
     (fun h hh _ hX => d.conj_mem_lie ⟨h, hh⟩ hX) hx hC
 
-/-- **`f(g⁻¹ x g) φ(g)` is integrable on `G_x(F)\G(F)`** for `x` semisimple with
-`G_x(F) ⊆ M(F)`, `f` continuous with compact support and `φ` continuous and left
-`M(F)`-invariant: on `G_x(F)\G(F)` it is continuous and supported in the image of a compact set
-(`exists_isCompact_conj_mem`), and `dg/μ` is finite on compact sets. -/
-theorem integrable_weight (hx : IsSS F ((x : d.ambientˣ) : d.ambient))
-    (hM : d.centG x ≤ L.M) {f : ↥d.G → ℂ} (hf : Continuous f) (hfc : HasCompactSupport f)
-    {φ : ↥d.G → ℝ} (hφ : Continuous φ) (hφM : ∀ m ∈ L.M, ∀ g, φ (m * g) = φ g)
+/-- **`f(g⁻¹ x g) φ(g)` is integrable on `G_x(F)\G(F)`** for `x` semisimple, `f` continuous with
+compact support and `φ` continuous and left `G_x(F)`-invariant: on `G_x(F)\G(F)` it is continuous
+and supported in the image of a compact set (`exists_isCompact_conj_mem`), and `dg/μ` is finite on
+compact sets. -/
+theorem integrable_orbit_mul (hx : IsSS F ((x : d.ambientˣ) : d.ambient))
+    {f : ↥d.G → ℂ} (hf : Continuous f) (hfc : HasCompactSupport f)
+    {φ : ↥d.G → ℝ} (hφ : Continuous φ) (hφx : ∀ c ∈ d.centG x, ∀ g, φ (c * g) = φ g)
     (μ : Measure ↥(d.centG x)) [μ.IsHaarMeasure] [μ.IsMulRightInvariant] :
     Integrable (fun q => f ((CosetSpace.out _ q)⁻¹ * x * CosetSpace.out _ q) *
       (φ (CosetSpace.out _ q) : ℂ)) (d.orbQuotMeasure x μ) := by
@@ -362,7 +362,7 @@ theorem integrable_weight (hx : IsSS F ((x : d.ambientˣ) : d.ambient))
   have hcont : Continuous Φ :=
     (hf.comp (by fun_prop)).mul (Complex.continuous_ofReal.comp hφ)
   have hinv : ∀ c ∈ d.centG x, ∀ g, Φ (c * g) = Φ g := fun c hc g => by
-    simp only [Φ, d.conj_mul_of_mem_centG x hc, hφM c (hM hc)]
+    simp only [Φ, d.conj_mul_of_mem_centG x hc, hφx c hc]
   have hΦ : Continuous fun q : d.CentQuot x => Φ (CosetSpace.out ι q) := by
     refine CosetSpace.continuous_of_comp_mk ι ?_
     have : (fun q : d.CentQuot x => Φ (CosetSpace.out ι q)) ∘ CosetSpace.mk ι = Φ :=
@@ -378,6 +378,15 @@ theorem integrable_weight (hx : IsSS F ((x : d.ambientˣ) : d.ambient))
   refine hq ⟨c', hc', ?_⟩
   rw [← CosetSpace.mk_out ι q, CosetSpace.mk_eq_mk_iff, CosetSpace.rel_iff]
   exact ⟨⟨c, hc⟩, he⟩
+
+/-- `integrable_orbit_mul` for `G_x(F) ⊆ M(F)` and `φ` left `M(F)`-invariant. -/
+theorem integrable_weight (hx : IsSS F ((x : d.ambientˣ) : d.ambient))
+    (hM : d.centG x ≤ L.M) {f : ↥d.G → ℂ} (hf : Continuous f) (hfc : HasCompactSupport f)
+    {φ : ↥d.G → ℝ} (hφ : Continuous φ) (hφM : ∀ m ∈ L.M, ∀ g, φ (m * g) = φ g)
+    (μ : Measure ↥(d.centG x)) [μ.IsHaarMeasure] [μ.IsMulRightInvariant] :
+    Integrable (fun q => f ((CosetSpace.out _ q)⁻¹ * x * CosetSpace.out _ q) *
+      (φ (CosetSpace.out _ q) : ℂ)) (d.orbQuotMeasure x μ) :=
+  integrable_orbit_mul hx hf hfc hφ (fun c hc => hφM c (hM hc)) μ
 
 /-- **The integrand of `J_M(x, f)` is integrable** for `x` semisimple with `G_x(F) ⊆ M(F)` and `f`
 continuous with compact support (e.g. `f ∈ C_c^∞(G(F))`), for any Haar measure `μ` on the

@@ -83,6 +83,30 @@ theorem gConj_gmul (g h : GSpin Q) (x : CliffordAlgebra Q) :
 theorem gConj_ι (g : GSpin Q) (v : V) : gConj g (ι Q v) = ι Q (specP Q g v) :=
   (ι_specP g v).symm
 
+/-- **`Ad(g)` preserves the weight filtration of `C(V)`** attached to an isotropic flag, for `g` in
+the stabilizer of the flag: `g ι(v) g⁻¹ = ι(P(g) v)`, and `P(g)` preserves the steps of the
+filtration of `V`. -/
+theorem gConj_mem_wtFil {Fl : IsotropicFlag Q} {g : GSpin Q} (hg : g ∈ flagStab Fl) {j : ℤ}
+    {X : CliffordAlgebra Q} (hX : X ∈ wtFil Q (flagWt Fl) j) :
+    gConj g X ∈ wtFil Q (flagWt Fl) j := by
+  induction hX using Submodule.span_induction with
+  | zero => rw [gConj_zero]; exact zero_mem _
+  | add X Y _ _ hX hY => rw [gConj_add]; exact add_mem hX hY
+  | smul r X _ hX => rw [gConj_smul]; exact Submodule.smul_mem _ r hX
+  | mem X hX =>
+    obtain ⟨l, hl, hj, rfl⟩ := hX
+    have h : ∀ l : List (ℤ × V), (∀ p ∈ l, p.2 ∈ flagWt Fl p.1) →
+        gConj g (l.map fun p => ι Q p.2).prod ∈
+          wtFil Q (flagWt Fl) (l.map Prod.fst).sum := by
+      intro l hl
+      induction l with
+      | nil => simpa [gConj_one] using algebraMap_mem_wtFil (Q := Q) (1 : K) le_rfl
+      | cons p l ih =>
+        simp only [List.map_cons, List.prod_cons, List.sum_cons, gConj_mul, gConj_ι]
+        exact ι_mul_mem_wtFil (flagStab_mapsTo_flagWt hg _ (hl p (by simp)))
+          (ih fun q hq => hl q (by simp [hq]))
+    exact wtFil_anti hj (h l hl)
+
 variable {n : Type*} (b : Basis n K V)
 
 /-- The monomial `ι(b_{i₁}) ⋯ ι(b_{iₘ})`. -/
