@@ -496,6 +496,23 @@ theorem chiProj_mem_scusp {f₀ : ↥d.G → ℂ} (hf₀ : f₀ ∈ testFunction
   ⟨chiProj_isLocallyConstant d χ hf₀, chiProj_isChiEquivariant d χ f₀,
     chiProj_hasCompactSupportModAG d χ hf₀.2, chiProj_isStronglyCuspidal d χ hf₀ hcusp⟩
 
+/-- **`P_χ(κ f) = f`** for a `χ⁻¹`-equivariant `f` and a function `κ` with `∫_{A_G(F)} κ(a g) da = 1`
+for all `g`: `P_χ(κ f)(g) = ∫ χ(a) κ(a g) χ(a)⁻¹ f(g) da`. -/
+theorem chiProj_mul_of_integral_eq_one {κ f : ↥d.G → ℂ}
+    (hκ : ∀ g : ↥d.G, ∫ a : ↥d.AG, κ ((a : ↥d.G) * g) ∂Measure.haar = 1)
+    (hf : IsChiEquivariant d χ f) : chiProj d χ (κ * f) = f := by
+  funext g
+  unfold chiProj
+  have e : ∀ a : ↥d.AG, ((χ.toHom a : Circle) : ℂ) * (κ * f) ((a : ↥d.G) * g) =
+      κ ((a : ↥d.G) * g) * f g := by
+    intro a
+    have h1 : ((χ.toHom a : Circle) : ℂ) * (((χ.toHom a)⁻¹ : Circle) : ℂ) = 1 := by
+      rw [← Circle.coe_mul, mul_inv_cancel, Circle.coe_one]
+    rw [Pi.mul_apply, hf a g]
+    linear_combination (κ ((a : ↥d.G) * g) * f g) * h1
+  simp_rw [e]
+  rw [integral_mul_const, hκ g, one_mul]
+
 /-- For a cutoff `κ` along `A_G(F)` and `f ∈ 𝒞_scusp(G, χ⁻¹)`, `κ f` is a strongly cuspidal test
 function with `P_χ(κ f) = f` (the proof of `chiProj_surjective`). -/
 theorem cutoff_mul_spec {κ : ↥d.G → ℂ} (hκ : IsAGCutoff d κ) {f : ↥d.G → ℂ}
@@ -516,18 +533,7 @@ theorem cutoff_mul_spec {κ : ↥d.G → ℂ} (hκ : IsAGCutoff d κ) {f : ↥d.
       funext u
       rw [Pi.mul_apply, hκ.mul_whittU FW FV p u u.2]
     rw [e, integral_const_mul, (hcusp FW FV hFV p hp).2, mul_zero]
-  · -- `P_χ(κ f) = f`
-    funext g
-    unfold chiProj
-    have e : ∀ a : ↥d.AG, ((χ.toHom a : Circle) : ℂ) * (κ * f) ((a : ↥d.G) * g) =
-        κ ((a : ↥d.G) * g) * f g := by
-      intro a
-      rw [Pi.mul_apply, heq a g, Circle.coe_inv_eq_conj, ← Circle.coe_inv_eq_conj]
-      have h1 : ((χ.toHom a : Circle) : ℂ) * (((χ.toHom a)⁻¹ : Circle) : ℂ) = 1 := by
-        rw [← Circle.coe_mul, mul_inv_cancel, Circle.coe_one]
-      linear_combination (κ ((a : ↥d.G) * g) * f g) * h1
-    simp_rw [e]
-    rw [integral_mul_const, hκ.integral_AG g, one_mul]
+  · exact chiProj_mul_of_integral_eq_one d χ hκ.integral_AG heq
 
 /-- **`P_χ` is onto `𝒞_scusp`** (Thesis §7.1): every `f ∈ ScuspTestFn d χ` is
 `P_χ f₀` for a strongly cuspidal `f₀ ∈ C_c^∞(G(F))`.
