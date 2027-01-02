@@ -2,12 +2,9 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.GGP.EmptyFlag
 import GSpinGGP.GGP.FlagResidual
-import GSpinGGP.GGP.OuterTensorFactor
 import GSpinGGP.HarmonicAnalysis.ParabolicCommute
 import GSpinGGP.HarmonicAnalysis.ParabolicTop
-import GSpinGGP.TraceFormula.FrameCommute
 import GSpinGGP.TraceFormula.PairLpi
 
 /-!
@@ -69,15 +66,6 @@ theorem IsFlagProj.swap {R : ParQuot (↥(GSpin QX) × ↥(GSpin QY)) M} (hR : I
   mem_P g := (hR.mem_P (g.2, g.1)).trans and_comm
   q_eq_one p := (hR.q_eq_one ⟨(p.val.2, p.val.1), p.2⟩).trans and_comm
 
-omit [FiniteDimensional F X] [FiniteDimensional F Y] in
-/-- The unipotent radical is normal in the stabilizer of a pair of flags. -/
-private theorem normal_flagUnip_prod (FX : IsotropicFlag QX) (FY : IsotropicFlag QY) :
-    (((flagUnip FX).prod (flagUnip FY)).subgroupOf ((flagStab FX).prod (flagStab FY))).Normal where
-  conj_mem n hn g :=
-    have h₁ : ((flagUnip FX).subgroupOf (flagStab FX)).Normal := inferInstance
-    have h₂ : ((flagUnip FY).subgroupOf (flagStab FY)).Normal := inferInstance
-    ⟨h₁.conj_mem ⟨n.1.1, n.2.1⟩ hn.1 ⟨g.1.1, g.2.1⟩, h₂.conj_mem ⟨n.1.2, n.2.2⟩ hn.2 ⟨g.1.2, g.2.2⟩⟩
-
 /-- **The stabilizer of a pair of flags with a projection to a Levi quotient**, for nondegenerate
 spaces.  The quotient is a locally compact Hausdorff group.  Non-archimedean, because the Iwasawa
 decomposition is (`exists_isCompact_mul_flagStab`); over `ℝ` and `ℂ` the statement is the same. -/
@@ -98,7 +86,8 @@ theorem exists_isFlagProj {F : Type} [NontriviallyNormedField F] [PAdicField F] 
     rw [Subgroup.coe_prod]
     exact (isClosed_flagUnip FX).prod (isClosed_flagUnip FY)
   obtain ⟨M, _, _, _, _, _, R, hP, hq⟩ :=
-    ParQuot.exists_q_eq_one_iff I (normal_flagUnip_prod FX FY) hNc
+    ParQuot.exists_q_eq_one_iff I (Subgroup.prod_subgroupOf_prod_normal (H₁ := flagUnip FX)
+      (K₁ := flagStab FX) (H₂ := flagUnip FY) (K₂ := flagStab FY)) hNc
   exact ⟨M, _, _, ‹_›, ‹_›, ‹_›, R, fun g => hP ▸ Iff.rfl, hq⟩
 
 end FlagProj

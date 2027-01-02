@@ -32,43 +32,6 @@ open MeasureTheory MeasureTheory.Measure Topology TauCeti Module QuadraticMap
 
 namespace GSpinGGP
 
-/-- **Adding hyperbolic planes**: `Q ⊥ H^n` has a hyperbolic frame of `n` pairs with complement `Q`.
-Unified: any field with `2` invertible. -/
-theorem exists_isHypFrame_prod_hypForm {K V : Type*} [Field K] [Invertible (2 : K)]
-    [AddCommGroup V] [Module K V] [FiniteDimensional K V] (Q : QuadraticForm K V) (n : ℕ) :
-    ∃ e f : Fin n → V × (Fin (2 * n) → K), IsHypFrame (Q.prod (hypForm K n))
-      (LinearMap.range (QuadraticMap.Isometry.inl Q (hypForm K n)).toLinearMap) e f := by
-  let a : Fin n → Fin (2 * n) := fun i => ⟨i, by omega⟩
-  let e : Fin n → V × (Fin (2 * n) → K) := fun i => (0, Pi.single (a i) 1)
-  let f : Fin n → V × (Fin (2 * n) → K) := fun i => (0, (⅟2 : K) • Pi.single (a i).rev 1)
-  have hp : ∀ x y : Fin (2 * n) → K, polar (Q.prod (hypForm K n)) (0, x) (0, y) =
-      2 * bform (hypForm K n) x y := fun x y => by
-    rw [← polar_eq_two_mul_bform]; simp [polar]
-  have hF : IsHypFrame (Q.prod (hypForm K n)) (orthFrame (Q.prod (hypForm K n)) e f) e f := by
-    refine isHypFrame_orthFrame (fun i l => ?_) (fun i l => ?_) fun i l => ?_
-    · rw [hp, bform_hypForm_single, ite_eq_right (by simp only [a]; omega), mul_zero]
-    · rw [hp, map_smul, map_smul, LinearMap.smul_apply, bform_hypForm_single,
-        ite_eq_right (by simp only [a, Fin.val_rev]; omega)]
-      simp
-    · rw [hp, map_smul, bform_hypForm_single, smul_eq_mul, ← mul_assoc, mul_invOf_self, one_mul]
-      refine if_congr ?_ rfl rfl
-      simp only [a, Fin.val_rev, Fin.ext_iff]; omega
-  refine ⟨e, f, ?_⟩
-  have h : LinearMap.range (QuadraticMap.Isometry.inl Q (hypForm K n)).toLinearMap =
-      orthFrame (Q.prod (hypForm K n)) e f := by
-    refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
-    · rintro _ ⟨v, rfl⟩ i
-      change polar _ (v, 0) (0, _) = 0 ∧ polar _ (v, 0) (0, _) = 0
-      constructor <;> simp [polar]
-    · have h1 := hF.finrank_add
-      have h2 := LinearMap.finrank_range_of_inj
-        (f := (QuadraticMap.Isometry.inl Q (hypForm K n)).toLinearMap)
-        fun _ _ h => congrArg Prod.fst h
-      rw [finrank_prod, finrank_fin_fun] at h1
-      omega
-  rw [h]
-  exact hF
-
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 attribute [local instance] GSpin.locallyCompactSpace GSpin.isTopologicalGroup
@@ -80,18 +43,6 @@ variable {X Y Y' : Type} [AddCommGroup X] [Module F X] [FiniteDimensional F X]
   [AddCommGroup Y] [Module F Y] [FiniteDimensional F Y]
   [AddCommGroup Y'] [Module F Y'] [FiniteDimensional F Y']
   {QX : QuadraticForm F X} {QY : QuadraticForm F Y} {QY' : QuadraticForm F Y'}
-
-omit [FiniteDimensional F X] [FiniteDimensional F Y] in
-/-- The dimensions of the two spaces differ by an odd number. -/
-theorem PairTempered.finrank_eq {ρ : UnitaryRep (↥(GSpin QX) × ↥(GSpin QY))}
-    (hρ : PairTempered QX QY ρ) :
-    ∃ r, finrank F Y = finrank F X + (2 * r + 1) ∨ finrank F X = finrank F Y + (2 * r + 1) := by
-  obtain ⟨d, i, χ, hc, -⟩ := hρ
-  have hd := d.finrank_V
-  rcases hc with ⟨a, b, -⟩ | ⟨a, b, -⟩ <;> have h1 := a.toLinearEquiv.finrank_eq <;>
-    have h2 := b.toLinearEquiv.finrank_eq
-  · exact ⟨d.r, .inl (by omega)⟩
-  · exact ⟨d.r, .inr (by omega)⟩
 
 variable {hQY' : IsNondeg QY'} {j : QY' →qᵢ QY} {n : ℕ} {e f : Fin (n + 1) → Y}
   {hF : IsHypFrame QY (LinearMap.range j.toLinearMap) e f}
@@ -107,9 +58,7 @@ private theorem pairLpiNeZero_ind_iff_of_lt
     (ψ : NontrivialAddChar F) :
     PairLpiNeZero ψ QX QY (R.ind (μ.outerTensor ρ)) ↔ PairLpiNeZero ψ QX QY' ρ := by
   have hQY := hF.isNondeg hQY'
-  have hQX : IsNondeg QX := by
-    obtain ⟨d, i, χ, hc, -⟩ := id hρ
-    exact hc.isNondeg.1
+  have hQX := hρ.isNondeg.1
   -- `C = Y ⊥ H^{r+1}`
   obtain ⟨e₀, f₀, hFC⟩ := exists_isHypFrame_prod_hypForm QY (r + 1)
   have hdC : finrank F (Y × (Fin (2 * (r + 1)) → F)) = finrank F X + 1 := by
@@ -169,9 +118,7 @@ private theorem pairLpiNeZero_ind_iff_of_gt
     (ψ : NontrivialAddChar F) (IH : ∀ M < finrank F Y, FrameRemoval ψ M) :
     PairLpiNeZero ψ QX QY (R.ind (μ.outerTensor ρ)) ↔ PairLpiNeZero ψ QX QY' ρ := by
   have hQY := hF.isNondeg hQY'
-  have hQX : IsNondeg QX := by
-    obtain ⟨d, i, χ, hc, -⟩ := id hρ
-    exact hc.isNondeg.1
+  have hQX := hρ.isNondeg.1
   -- `C = X ⊥ H^{r+1}`
   obtain ⟨e₀, f₀, hFC⟩ := exists_isHypFrame_prod_hypForm QX (r + 1)
   have hdC : finrank F Y = finrank F (X × (Fin (2 * (r + 1)) → F)) + 1 := by

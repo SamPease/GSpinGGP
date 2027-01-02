@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.GLBlockTempered
+import GSpinGGP.TraceFormula.CompactModCentre
 import GSpinGGP.TraceFormula.PairInduction
 import GSpinGGP.Sanity.ExplicitIntertwining
 import GSpinGGP.Sanity.LieAudit
@@ -107,21 +108,6 @@ section CodimOne
 
 variable [PAdicField F] (d : GGPData F)
 
-/-- `A_G(F)` is amenable: it is commutative. -/
-theorem isCoeffLimit_one_AG : IsCoeffLimit (leftRegular ↥d.AG) fun _ => 1 := by
-  have : TotallyDisconnectedSpace ↥d.G := totallyDisconnectedSpace_subgroup F d.ambient d.G
-  have : LocallyCompactSpace ↥d.AG := d.isClosed_AG.locallyCompactSpace
-  obtain ⟨C, hCo, hCc, -⟩ := exists_compactOpenSubgroup_subset (G₀ := ↥d.AG) _ Filter.univ_mem
-  have h1 : WeaklyContainedIn (trivialRep ↥d.AG) (leftRegular ↥d.AG) :=
-    weaklyContainedIn_leftRegular_of_comm
-      (fun a b : ↥d.AG => Subtype.ext (Subgroup.mem_center_iff.1 (d.AG_le_center b.2) a))
-      C hCc hCo (trivialRep ↥d.AG) (trivialRep_ρ_apply _)
-  have h3 := weaklyContainedIn_iff_isCoeffLimit.1 h1 (1 : ℂ)
-  have h4 : (fun g => inner ℂ ((trivialRep ↥d.AG).ρ g (1 : ℂ)) (1 : ℂ)) = fun _ => (1 : ℂ) :=
-    funext fun g => (congrArg (inner ℂ · (1 : ℂ)) (trivialRep_ρ_apply _ g (1 : ℂ))).trans
-      (by simp)
-  exact h4 ▸ h3
-
 /-- `L²(G(F)/A_G(F))` is tempered with trivial central character: `A_G(F)` is amenable. -/
 theorem isTemperedChi_regModAG : d.IsTemperedChi (CentralCharOn.one d) (regModAG d) := by
   have : LocallyCompactSpace ↥d.AG := d.isClosed_AG.locallyCompactSpace
@@ -151,9 +137,7 @@ theorem pairTempered_and_pairLpiNeZero_regModAG (hi : Presents d d.QV d.QW i)
 /-- `GSpin(V(d)) × GSpin(Y)` is unimodular. -/
 private theorem isMulRightInvariant_aux (d : GGPData F) :
     (haar : Measure (↥(GSpin d.QV) × ↥(GSpin d.auxData.QV))).IsMulRightInvariant :=
-  isMulRightInvariant_of_modularCharacter_eq_one_of_regular _ fun p => by
-    rw [modularCharacter_prod, GSpin.modularCharacter_eq_one d.nondeg_QV,
-      GSpin.modularCharacter_eq_one d.auxData.nondeg_QV, one_mul]
+  GSpin.isMulRightInvariant_haar_prod d.nondeg_QV d.auxData.nondeg_QV
 
 attribute [local instance] isMulRightInvariant_aux
 

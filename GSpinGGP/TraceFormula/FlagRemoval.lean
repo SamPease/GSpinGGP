@@ -2,6 +2,8 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.OuterTensorFactor
+import GSpinGGP.GGP.EmptyFlag
 import GSpinGGP.TraceFormula.FlagPair
 import GSpinGGP.TraceFormula.FrameRemoval
 
@@ -19,8 +21,10 @@ The proof removes the first steps of the flags one after the other.  Let `Z₁` 
 the flag of `Y`.  The Levi quotient is `GL(Z₁) × M₁`, so `σ = μ ⊠ σ₁`, and
 `i_P(σ) = i(μ ⊠ i_{P₁}(σ₁))` by induction in stages; `pairLpiNeZero_ind_iff` removes `μ`.
 
-Non-archimedean, because `PairLpiNeZero` is; over `ℝ` and `ℂ` the statement and the argument are
-the same.
+Non-archimedean, because `PairLpiNeZero` and `(smoothRep σ).IsAdmissible` are.  Over `ℝ` and `ℂ` the
+same equivalence holds with `(𝔤, K)`-admissibility in place of the condition on compact open
+subgroups; the factorization `σ = μ ⊠ σ₁` is then that of an irreducible unitary representation of a
+product of real reductive groups, and the rest of the argument does not change.
 -/
 
 noncomputable section
@@ -105,15 +109,6 @@ private theorem FlagConcl.of_swap (ψ : NontrivialAddChar F)
   have E := R.comapCME_ind_isEquivalent (swapCME ↥(GSpin QY) ↥(GSpin QX)) σ
   exact ⟨pairTempered_swap_iff.1 (h.1.congr E.symm), pairLpiNeZero_swap_iff.symm.trans
     ((pairLpiNeZero_congr E).trans (h.2.trans pairLpiNeZero_swap_iff))⟩
-
-omit [PAdicField F] [FiniteDimensional F X'] in
-/-- An isometric embedding of a nondegenerate space of the same dimension is an isometry. -/
-private theorem exists_isometryEquiv_of_finrank_eq [LocalField F] (hQX' : IsNondeg QX')
-    (j : QX' →qᵢ QX) (h : finrank F X' = finrank F X) [FiniteDimensional F X'] :
-    ∃ a : QX'.IsometryEquiv QX, a.toIsometry = j := by
-  have hi := injective_of_isNondeg j hQX'
-  have hs := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank h (f := j.toLinearMap)).1 hi
-  exact ⟨{ LinearEquiv.ofBijective j.toLinearMap ⟨hi, hs⟩ with map_app' := j.map_app' }, rfl⟩
 
 omit [FiniteDimensional F X] [FiniteDimensional F Y] in
 /-- `ρ` is all of `σ` if both flags are empty. -/
@@ -330,7 +325,8 @@ for every irreducible unitary representation of a reductive `p`-adic group, but 
 group with a projection `P → M`.  The smaller spaces are not assumed to form a datum:
 `PairTempered` contains this.
 
-Non-archimedean, because `PairLpiNeZero` is; the statement over `ℝ` and `ℂ` is the same. -/
+Non-archimedean, because `PairLpiNeZero` and the admissibility of `σ` in `hσa` are; over `ℝ` and `ℂ`
+the same equivalence holds with `(𝔤, K)`-admissibility in place of `hσa`. -/
 theorem pairLpiNeZero_ind_flag_iff
     [(haar : Measure (↥(GSpin QX) × ↥(GSpin QY))).IsMulRightInvariant] (hQX : IsNondeg QX)
     (hQY : IsNondeg QY) (hR : IsFlagProj FX FY R) (hQX' : IsNondeg QX') (hQY' : IsNondeg QY')

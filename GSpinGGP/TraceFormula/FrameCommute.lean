@@ -45,14 +45,6 @@ variable {QX : QuadraticForm F X} {QX' : QuadraticForm F X'} {QY : QuadraticForm
   {jY : QY' →qᵢ QY} {n : ℕ} {eY fY : Fin (n + 1) → Y}
   {hFY : IsHypFrame QY (LinearMap.range jY.toLinearMap) eY fY}
 
-omit [FiniteDimensional F X'] [FiniteDimensional F Y'] in
-/-- `GSpin(X) × GSpin(Y)` is unimodular, for nondegenerate `X` and `Y`. -/
-theorem GSpin.isMulRightInvariant_haar_prod (hQX : IsNondeg QX) (hQY : IsNondeg QY) :
-    (haar : Measure (↥(GSpin QX) × ↥(GSpin QY))).IsMulRightInvariant :=
-  isMulRightInvariant_of_modularCharacter_eq_one_of_regular _ fun g => by
-    rw [modularCharacter_prod, GSpin.modularCharacter_eq_one hQX,
-      GSpin.modularCharacter_eq_one hQY, one_mul]
-
 /-- The second factor of an Iwasawa decomposition of `G₁ × G₂` with `P = G₁ × P₂`. -/
 private theorem exists_isCompact_snd {G₁ G₂ : Type} [Group G₁] [TopologicalSpace G₁] [Group G₂]
     [TopologicalSpace G₂] (I : IwasawaDecomp (G₁ × G₂)) {P₂ : Subgroup G₂}

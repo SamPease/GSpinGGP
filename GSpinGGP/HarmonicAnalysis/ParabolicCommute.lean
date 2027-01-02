@@ -8,7 +8,6 @@ import GSpinGGP.GGP.OuterTensorComap
 /-!
 # Two commuting inductions with outer tensor factors
 
-* `UnitaryRep.outerTensor_congr`: `μ ⊠ π` depends only on the classes of `μ` and `π`.
 * `ParQuot.preEquiv`, `ParQuot.comapCME_ind_isEquivalent`: transport of a parabolic subgroup and of
   the induced representation along an isomorphism of `G`.
 * `ParQuot.ind_outerTensor_ind_comm`: `i_R(μ ⊠ i_{R'}(μ' ⊠ ρ)) = i_S(μ' ⊠ i_{S'}(μ ⊠ ρ))` if both
@@ -24,13 +23,6 @@ open MeasureTheory MeasureTheory.Measure Topology TauCeti
 universe u
 
 namespace GSpinGGP
-
-/-- `μ ⊠ π` depends only on the classes of `μ` and `π`. -/
-theorem UnitaryRep.outerTensor_congr {A C : Type u} [Group A] [TopologicalSpace A] [Group C]
-    [TopologicalSpace C] {μ μ' : UnitaryRep A} {π π' : UnitaryRep C} (hμ : μ.IsEquivalent μ')
-    (hπ : π.IsEquivalent π') : (μ.outerTensor π).IsEquivalent (μ'.outerTensor π') :=
-  (isOuterTensor_outerTensor μ π).isEquivalent Function.surjective_id
-    (isOuterTensor_outerTensor μ' π') hμ hπ
 
 namespace ParQuot
 
@@ -100,39 +92,6 @@ theorem ind_outerTensor_ind_isEquivalent_comp (R : ParQuot G (A × C)) (R' : Par
   (R.ind_congr (R'.outerTensor_ind_isEquivalent μ β)).trans
     (ind_comp_isEquivalent R (R'.prodLeft A) I hI _).symm
 
-omit [IsTopologicalGroup A] [LocallyCompactSpace A] [T2Space A] [SecondCountableTopology A]
-  [MeasurableSpace A] [BorelSpace A] [(haar : Measure A).IsMulRightInvariant]
-  [IsTopologicalGroup A'] [LocallyCompactSpace A'] [T2Space A'] [SecondCountableTopology A']
-  [MeasurableSpace A'] [BorelSpace A'] [(haar : Measure A').IsMulRightInvariant] in
-/-- `μ ⊠ (μ' ⊠ ρ) = μ' ⊠ (μ ⊠ ρ)`, over the exchange of `A` and `A'` and `s : D ≃ D'`. -/
-theorem _root_.GSpinGGP.UnitaryRep.outerTensor_left_comm (μ : UnitaryRep A) (μ' : UnitaryRep A')
-    (s : D ≃ₜ* D') (ρ : UnitaryRep D') :
-    ∃ U : (μ.outerTensor (μ'.outerTensor (ρ.comapCME s))).H ≃ₗᵢ[ℂ]
-        (μ'.outerTensor (μ.outerTensor ρ)).H, ∀ a a' x v,
-      U ((μ.outerTensor (μ'.outerTensor (ρ.comapCME s))).ρ (a, a', x) v) =
-        (μ'.outerTensor (μ.outerTensor ρ)).ρ (a', a, s x) (U v) := by
-  -- `μ ⊠ (μ' ⊠ ρ) = (μ' ⊠ ρ) ⊠ μ = μ' ⊠ (ρ ⊠ μ) = μ' ⊠ (μ ⊠ ρ)`
-  obtain ⟨U₁, h₁⟩ := μ.outerTensor_comm (μ'.outerTensor (ρ.comapCME s))
-  obtain ⟨U₂, h₂⟩ := μ'.outerTensor_assoc (ρ.comapCME s) μ
-  let e : D × A ≃ₜ* A × D' := (swapCME D A).trans ((ContinuousMulEquiv.refl A).prodCongr s)
-  have h : ((ρ.comapCME s).outerTensor μ).IsEquivalent ((μ.outerTensor ρ).comapCME e) := by
-    obtain ⟨V, hV⟩ := (ρ.comapCME s).outerTensor_comm μ
-    have hB := (isOuterTensor_outerTensor μ ρ).comapCME_right (i := s)
-      (T := (ContinuousMulEquiv.refl A).prodCongr s) (Θ := MonoidHom.id (A × D)) fun _ => rfl
-    obtain ⟨W, hW⟩ := (isOuterTensor_outerTensor μ (ρ.comapCME s)).isEquivalent
-      Function.surjective_id hB (.refl _) (.refl _)
-    exact ⟨V.trans W, fun g v => (congrArg W (hV g.1 g.2 v)).trans (hW _ _)⟩
-  have h' := (isOuterTensor_outerTensor μ' ((ρ.comapCME s).outerTensor μ)).isEquivalent
-    Function.surjective_id ((isOuterTensor_outerTensor μ' (μ.outerTensor ρ)).comapCME_right (i := e)
-      (T := (ContinuousMulEquiv.refl A').prodCongr e) (Θ := MonoidHom.id (A' × (D × A)))
-      fun _ => rfl) (.refl _) h
-  obtain ⟨U₃, h₃⟩ := h'
-  refine ⟨(U₁.trans U₂.symm).trans U₃, fun a a' x v => ?_⟩
-  have h4 : U₂.symm (U₁ ((μ.outerTensor (μ'.outerTensor (ρ.comapCME s))).ρ (a, a', x) v)) =
-      (μ'.outerTensor ((ρ.comapCME s).outerTensor μ)).ρ (a', x, a) (U₂.symm (U₁ v)) := by
-    rw [U₂.symm_apply_eq, h₂, U₂.apply_symm_apply, h₁]
-  exact (congrArg U₃ h4).trans (h₃ (a', x, a) _)
-
 /-- **Two commuting inductions.**  The hypotheses say that the two towers from `G` to
 `A × A' × D'` have the same subgroup, that of `I`, and the same projection. -/
 theorem ind_outerTensor_ind_comm (R : ParQuot G (A × C)) (R' : ParQuot C (A' × D))
@@ -151,7 +110,7 @@ theorem ind_outerTensor_ind_comm (R : ParQuot G (A × C)) (R' : ParQuot C (A' ×
     (hI' g).trans ⟨fun ⟨h, h'⟩ => ⟨h, trivial, h'⟩, fun ⟨h, h'⟩ => ⟨h, h'.2⟩⟩
   refine (R.ind_outerTensor_ind_isEquivalent_comp R' I h1 μ _).trans
     (UnitaryRep.IsEquivalent.trans ?_ (S.ind_outerTensor_ind_isEquivalent_comp S' I h2 μ' _).symm)
-  obtain ⟨U, hU⟩ := μ.outerTensor_left_comm μ' s ρ
+  obtain ⟨U, hU⟩ := μ.outerTensor_left_comm μ' (s : D ≃* D').toMonoidHom s.continuous ρ
   refine ind_isEquivalent (R.comp (R'.prodLeft A) I h1) (S.comp (S'.prodLeft A') I h2) rfl
     (τ := μ.outerTensor (μ'.outerTensor (ρ.comapCME s))) (τ' := μ'.outerTensor (μ.outerTensor ρ)) U
     fun g h _ v => ?_

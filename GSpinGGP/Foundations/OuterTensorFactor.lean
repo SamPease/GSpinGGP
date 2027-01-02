@@ -3,21 +3,19 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.FiniteLengthFixed
+import GSpinGGP.Foundations.OuterTensorRep
 import GSpinGGP.Foundations.TemperedSubfactor
 import GSpinGGP.Foundations.UnitarySchur
-import GSpinGGP.GGP.OuterTensorComap
 
 /-!
 # Factorization of an irreducible tempered representation of a product
 
-* `isAdmissible_comapCME_iff`, `isAdmissible_smoothRep_comapCME_iff`: admissibility does not change
-  under an isomorphism of groups.
 * `exists_isOuterTensor_isTempered`: an irreducible tempered representation of `A × C` with
   admissible smooth part is `μ ⊠ π` with `μ` and `π` irreducible tempered and `π` admissible.
 * `IsOuterTensor.exists_isometry_right`: an irreducible representation of a group `D` contained in
   `μ ⊠ π` through a homomorphism `D → C` is contained in `π`.
 
-Unified: no field occurs.  The second statement is for groups with small compact open subgroups.
+Unified: no field occurs.  The first statement is for groups with small compact open subgroups.
 -/
 
 noncomputable section
@@ -27,66 +25,6 @@ open MeasureTheory MeasureTheory.Measure Topology
 open scoped InnerProductSpace
 
 namespace GSpinGGP
-
-section Admissible
-
-variable {G G' : Type} [Group G] [TopologicalSpace G] [Group G'] [TopologicalSpace G']
-
-/-- `(π ∘ e)^K = π^{e(K)}`, for all topological groups (`UnitaryRep.fixedSpace_comapCME` is for
-locally compact groups with a Borel structure). -/
-private theorem fixedSpace_comapCME_aux (e : G ≃ₜ* G') (π : UnitaryRep G') (K : Subgroup G) :
-    fixedSpace (π.comapCME e) K = fixedSpace π (K.map (e : G ≃* G').toMonoidHom) :=
-  Submodule.ext fun _ =>
-    ⟨by rintro hv _ ⟨k, hk, rfl⟩; exact hv k hk, fun hv k hk => hv _ ⟨k, hk, rfl⟩⟩
-
-/-- Admissibility transports along an isomorphism of topological groups. -/
-theorem isAdmissible_comapCME_iff (e : G ≃ₜ* G') (π : UnitaryRep G') :
-    IsAdmissible (π.comapCME e) ↔ IsAdmissible π := by
-  have hmapo : ∀ K : Subgroup G, IsOpen (K : Set G) →
-      IsOpen ((K.map (e : G ≃* G').toMonoidHom : Subgroup G') : Set G') := fun K hK => by
-    rw [Subgroup.coe_map]
-    exact e.toHomeomorph.isOpenMap _ hK
-  have hmapc : ∀ K : Subgroup G, IsCompact (K : Set G) →
-      IsCompact ((K.map (e : G ≃* G').toMonoidHom : Subgroup G') : Set G') := fun K hK => by
-    rw [Subgroup.coe_map]
-    exact hK.image e.continuous
-  constructor
-  · intro h K' hKo hKc
-    have := h (K'.comap (e : G ≃* G').toMonoidHom) (hKo.preimage e.continuous)
-      (e.toHomeomorph.isCompact_preimage.2 hKc)
-    rw [fixedSpace_comapCME_aux, Subgroup.map_comap_eq_self_of_surjective
-      (e : G ≃* G').surjective K'] at this
-    exact this
-  · intro h K hKo hKc
-    rw [fixedSpace_comapCME_aux]
-    exact h _ (hmapo K hKo) (hmapc K hKc)
-
-/-- Admissibility of the smooth part transports along an isomorphism of topological groups. -/
-theorem isAdmissible_smoothRep_comapCME_iff [IsTopologicalGroup G] [IsTopologicalGroup G']
-    (e : G ≃ₜ* G') (π : UnitaryRep G') :
-    (smoothRep (π.comapCME e)).IsAdmissible ↔ (smoothRep π).IsAdmissible := by
-  rw [← isAdmissible_iff_isAdmissible_smoothRep, ← isAdmissible_iff_isAdmissible_smoothRep,
-    isAdmissible_comapCME_iff]
-
-end Admissible
-
-/-- **A nonzero intertwining operator from an irreducible representation gives an isometric one**
-(Tau Ceti's `exists_unitarilyEquivalent_subrepresentation`).  The target is a representation of a
-group `C`, restricted along a homomorphism `ι : D → C`; continuity of `ι` is not used. -/
-theorem exists_isometry_of_intertwines {C D : Type*} [Group C] [TopologicalSpace C] [Group D]
-    [TopologicalSpace D] {ρ : UnitaryRep D} (hρ : ρ.IsIrreducible) {π : UnitaryRep C} (ι : D →* C)
-    (A : ρ.H →L[ℂ] π.H) (hA0 : A ≠ 0) (hA : ∀ d v, A (ρ.ρ d v) = π.ρ (ι d) (A v)) :
-    ∃ T : ρ.H →ₗᵢ[ℂ] π.H, ∀ d v, T (ρ.ρ d v) = π.ρ (ι d) (T v) := by
-  have : Nontrivial ρ.H := hρ.1
-  have hirr : ρ.toContRepresentation.IsTopologicallyIrreducible :=
-    (ContRepresentation.isTopologicallyIrreducible_iff_forall_closed_invariant _).2 hρ
-  let S : ContIntertwiningMap ρ.toContRepresentation (π.toContRepresentation.restrict ι) :=
-    ⟨A, fun d => ContinuousLinearMap.ext fun v => hA d v⟩
-  have hS0 : S ≠ 0 := fun h => hA0 (congrArg ContIntertwiningMap.toContinuousLinearMap h)
-  obtain ⟨W, hW, -, heq⟩ := hirr.exists_unitarilyEquivalent_subrepresentation ρ.isUnitary
-    (π.isUnitary.restrict ι) hS0
-  obtain ⟨U, hU⟩ := ContRepresentation.unitarilyEquivalent_iff.1 heq
-  exact ⟨W.subtypeₗᵢ.comp U.toLinearIsometry, fun d v => congrArg Subtype.val (hU d v)⟩
 
 /-- The adjoint of `v ↦ w ⊗ v` intertwines `(μ ⊠ π)|_C` with `π`. -/
 theorem IsOuterTensor.adjoint_left_rho {A C : Type*} [Group A] [TopologicalSpace A] [Group C]

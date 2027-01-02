@@ -1729,6 +1729,18 @@ theorem GSpin.modularCharacter_eq_one {X : Type*} [AddCommGroup X] [Module F X]
   exact ((GSpin.mapCME hQ d.nondeg t).modularCharacter_apply g).symm.trans
     (d.modularCharacter_GSpin_eq_one _)
 
+attribute [local instance] GSpin.locallyCompactSpace GSpin.isTopologicalGroup
+  GSpin.secondCountableTopology GSpin.t2Space in
+/-- `GSpin(X) × GSpin(Y)` is unimodular, for nondegenerate `X` and `Y`.  Unified: every local
+field. -/
+theorem GSpin.isMulRightInvariant_haar_prod {X Y : Type*} [AddCommGroup X] [Module F X]
+    [FiniteDimensional F X] [AddCommGroup Y] [Module F Y] [FiniteDimensional F Y]
+    {QX : QuadraticForm F X} {QY : QuadraticForm F Y} (hQX : IsNondeg QX) (hQY : IsNondeg QY) :
+    (Measure.haar : Measure (↥(GSpin QX) × ↥(GSpin QY))).IsMulRightInvariant :=
+  Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular _ fun g => by
+    rw [Measure.modularCharacter_prod, GSpin.modularCharacter_eq_one hQX,
+      GSpin.modularCharacter_eq_one hQY, one_mul]
+
 end Unimodular
 
 section PAdicPart

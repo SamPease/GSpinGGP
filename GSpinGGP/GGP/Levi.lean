@@ -396,6 +396,37 @@ theorem smoothVectors_comapCME [SeparatelyContinuousMul G] [SeparatelyContinuous
     refine ⟨U.comap (e : G ≃* G').toMonoidHom, hU.preimage e.continuous, fun u hu => ?_⟩
     exact hfix _ hu
 
+/-- `(π ∘ e)^K = π^{e(K)}`. -/
+theorem UnitaryRep.fixedSpace_comapCME (e : G ≃ₜ* G') (π : UnitaryRep G') (K : Subgroup G) :
+    fixedSpace (π.comapCME e) K = fixedSpace π (K.map (e : G ≃* G').toMonoidHom) :=
+  Submodule.ext fun _ =>
+    ⟨by rintro hv _ ⟨k, hk, rfl⟩; exact hv k hk, fun hv k hk => hv _ ⟨k, hk, rfl⟩⟩
+
+theorem UnitaryRep.map_comap_cme (e : G ≃ₜ* G') (K' : Subgroup G') :
+    (K'.comap (e : G ≃* G').toMonoidHom).map (e : G ≃* G').toMonoidHom = K' :=
+  Subgroup.map_comap_eq_self_of_surjective (e : G ≃* G').surjective K'
+
+/-- Admissibility transports along an isomorphism of topological groups. -/
+theorem isAdmissible_comapCME_iff (e : G ≃ₜ* G') (π : UnitaryRep G') :
+    IsAdmissible (π.comapCME e) ↔ IsAdmissible π := by
+  have hmapo : ∀ K : Subgroup G, IsOpen (K : Set G) →
+      IsOpen ((K.map (e : G ≃* G').toMonoidHom : Subgroup G') : Set G') := fun K hK => by
+    rw [Subgroup.coe_map]
+    exact e.toHomeomorph.isOpenMap _ hK
+  have hmapc : ∀ K : Subgroup G, IsCompact (K : Set G) →
+      IsCompact ((K.map (e : G ≃* G').toMonoidHom : Subgroup G') : Set G') := fun K hK => by
+    rw [Subgroup.coe_map]
+    exact hK.image e.continuous
+  constructor
+  · intro h K' hKo hKc
+    have := h (K'.comap (e : G ≃* G').toMonoidHom) (hKo.preimage e.continuous)
+      (e.toHomeomorph.isCompact_preimage.2 hKc)
+    rw [UnitaryRep.fixedSpace_comapCME, UnitaryRep.map_comap_cme] at this
+    exact this
+  · intro h K hKo hKc
+    rw [UnitaryRep.fixedSpace_comapCME]
+    exact h _ (hmapo K hKo) (hmapc K hKc)
+
 variable [IsTopologicalGroup G] [IsTopologicalGroup G']
 
 /-- Equivariant forms correspond under pullback along `e`, when `e` carries `(S, ξ)` to
@@ -528,19 +559,6 @@ theorem opOf_comapCME (f : G → ℂ) :
     rfl
   · have hf' : ¬ OpIntegrable π (f ∘ e.symm) := fun h => hf ((opIntegrable_comapCME_iff e π f).2 h)
     rw [opOf_of_not_opIntegrable _ hf, opOf_of_not_opIntegrable _ hf', smul_zero]
-
-theorem fixedSpace_comapCME (K : Subgroup G) :
-    fixedSpace (π.comapCME e) K = fixedSpace π (K.map (e : G ≃* G').toMonoidHom) := by
-  ext v
-  constructor
-  · rintro hv _ ⟨k, hk, rfl⟩
-    exact hv k hk
-  · intro hv k hk
-    exact hv (e k) ⟨k, hk, rfl⟩
-
-theorem map_comap_cme (K' : Subgroup G') :
-    (K'.comap (e : G ≃* G').toMonoidHom).map (e : G ≃* G').toMonoidHom = K' :=
-  Subgroup.map_comap_eq_self_of_surjective (e : G ≃* G').surjective K'
 
 /-- Trace of a restriction, invariant under equal subspaces and scaling. -/
 theorem trace_restrict_smul {M : Type*} [AddCommGroup M] [Module ℂ M] {p q : Submodule ℂ M}
@@ -1447,21 +1465,11 @@ theorem exists_compactOpenSubgroup_subset_leviQuot [IsUltrametricDist F] :
     ∀ U ∈ 𝓝 (1 : d.LeviQuot FW FV), ∃ K : Subgroup (d.LeviQuot FW FV),
       IsOpen (K : Set (d.LeviQuot FW FV)) ∧ IsCompact (K : Set (d.LeviQuot FW FV)) ∧
       (K : Set (d.LeviQuot FW FV)) ⊆ U := by
-  intro U hU
   have : T2Space ↥d.G := subgroup_t2Space F d.ambient d.G
   have : TotallyDisconnectedSpace ↥d.G := totallyDisconnectedSpace_subgroup F d.ambient d.G
-  set N := (d.whittU FW FV).subgroupOf (d.whittB FW FV)
-  have hmk : Continuous (QuotientGroup.mk' N) := continuous_quotient_mk'
-  have hpre : (QuotientGroup.mk' N) ⁻¹' U ∈ 𝓝 (1 : ↥(d.whittB FW FV)) :=
-    hmk.continuousAt.preimage_mem_nhds (by rw [map_one]; exact hU)
-  obtain ⟨KP, hKPo, hKPc, hKPU⟩ := exists_compactOpenSubgroup_subset _ hpre
-  refine ⟨KP.map (QuotientGroup.mk' N), ?_, ?_, ?_⟩
-  · rw [Subgroup.coe_map]
-    exact QuotientGroup.isOpenMap_coe _ hKPo
-  · rw [Subgroup.coe_map]
-    exact hKPc.image hmk
-  · rintro _ ⟨k, hk, rfl⟩
-    exact hKPU hk
+  exact exists_compactOpenSubgroup_subset_of_isOpenMap
+    (q := QuotientGroup.mk' ((d.whittU FW FV).subgroupOf (d.whittB FW FV)))
+    continuous_quotient_mk' QuotientGroup.isOpenMap_coe
 
 /-- **Small compact open subgroups of the Levi quotient** `M = P/U`: every open subgroup of `M`
 contains a compact open subgroup (`exists_compactOpenSubgroup_subset_leviQuot`). -/

@@ -130,9 +130,10 @@ import GSpinGGP.HarmonicAnalysis.ParabolicCommute
 import GSpinGGP.TraceFormula.FrameCommute
 import GSpinGGP.TraceFormula.FrameRemoval
 import GSpinGGP.HarmonicAnalysis.ParabolicTop
-import GSpinGGP.GGP.OuterTensorFactor
+import GSpinGGP.Foundations.OuterTensorFactor
 import GSpinGGP.TraceFormula.FlagPair
 import GSpinGGP.TraceFormula.FlagRemoval
+import GSpinGGP.TraceFormula.CompactModCentre
 import GSpinGGP.TraceFormula.InducedLpi
 import GSpinGGP.HarmonicAnalysis.ParabolicStages
 import GSpinGGP.HarmonicAnalysis.GLBlock

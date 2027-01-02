@@ -10,8 +10,6 @@ import TauCeti.Topology.Algebra.AddChar
 /-!
 # Sanity checks for the weak Harish-Chandra–Schwartz space and the `ξ`-integral
 
-* `xiIntegral_eq_integral_of_r_eq_zero`: in codimension one (`r = 0`, `ξ = 1`) the `ξ`-integral on
-  `𝒞^w(A_G(F)\G(F), χ⁻¹)` is the integral over `H(F)/A_{G,H}(F)`.
 * `exists_xiIntegral_ne_zero`: for every GGP datum and every `χ` there is
   `f ∈ 𝒞^w(A_G(F)\G(F), χ⁻¹)` with `𝒫_{H,ξ}(f) ≠ 0`, namely the `χ⁻¹`-equivariant function supported
   on `A_G(F) K'` for a small compact open subgroup `K'`.  So neither the space nor the functional is
@@ -35,18 +33,6 @@ open GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
   (ψ : NontrivialAddChar F)
-
-/-- For `r = 0` the `ξ`-integral on `𝒞^w` is the integral over `H(F)/A_{G,H}(F)`. -/
-theorem xiIntegral_eq_integral_of_r_eq_zero (χ : CentralCharOn d) (IW : d.IwasawaDatum)
-    (hr : d.r = 0) {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) :
-    d.xiIntegral χ ψ IW f = ∫ q : d.HmodAGH, f (Quotient.out q : ↥d.H) ∂Measure.haar := by
-  rw [d.xiIntegral_eq_limUnder ψ hf]
-  have : IsEmpty (Fin d.r) := by rw [hr]; infer_instance
-  have hlam : ∀ h : ↥d.H, d.lam h = 0 := fun h => Finset.sum_of_isEmpty _
-  refine (tendsto_const_nhds.congr' ((eventually_ge_atTop 0).mono fun c hc => ?_)).limUnder_eq
-  simp only [xiTrunc, xi, hlam, norm_zero, AddChar.map_zero_eq_one, Circle.coe_one, mul_one]
-  rw [show {q : d.HmodAGH | (0 : ℝ) ≤ c} = Set.univ from Set.eq_univ_of_forall fun _ => hc,
-    Measure.restrict_univ]
 
 variable (χ : CentralCharOn d)
 

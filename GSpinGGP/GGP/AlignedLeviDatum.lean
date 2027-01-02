@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.GSpinLipschitz
 import GSpinGGP.Foundations.WittIndexBound
+import GSpinGGP.GGP.GLLiftModulus
 import GSpinGGP.GGP.LeviPresentation
+import GSpinGGP.GGP.MirabolicTriple
 import GSpinGGP.GGP.ParIndCompact
 import GSpinGGP.GGP.TwistSlice
 
@@ -21,6 +23,8 @@ Let `L` be a reduced Levi datum with Levi subgroup `M` (`GGPData.ReducedLeviDatu
   `x ∈ (a_M^G)^*`, are trivial on the image of a Levi embedding `G̃(F) → P/U`, `G̃` the factor
   `GSpin(W̃) × GSpin(Ṽ)` of `M` (Thesis §9.3, after (9.3.3)).
 * `isProperFlagPair_of_aMGDual_ne_bot`: if `(a_M^G)^* ≠ 0`, then `P ≠ G`.
+* `isProperFlagPair_stepFlag`: the parabolic subgroup of the datum `(V, V₁)` with Levi factor
+  `GL_{r+1} × GSpin(W) × GSpin(V)` is proper if `V₁` is not a hyperbolic plane.
 
 **Three cases.**  `F` is `p`-adic, as in `ReducedLeviDatum`.  The statements over `ℝ` are the same,
 with `a_M = Hom(X^*(M), ℝ)`, and so are the proofs of the last two.
@@ -220,7 +224,37 @@ theorem charQuot_eq_one_of_isLeviEmbedding (L : d.ReducedLeviDatum) {d' : GGPDat
     · exact specP_map_apply_of_orth jV (by first | exact d'.nondeg | exact d'.nondeg_QV) _
         fun w => hjV w z hz
 
+/-- The characters `χ_{i(ν + x)}` and `χ_{iν}` of `P/U` agree on the image of a Levi embedding, for
+`x ∈ (a_M^G)^*`.
+
+Three cases: `F` `p`-adic; the statement and the proof are the same over `ℝ`. -/
+theorem charQuot_add_apply (L : d.ReducedLeviDatum) {d' : GGPData F} {FW : IsotropicFlag d.QW}
+    {FV : IsotropicFlag d.QV} (hL : d.IsLevi FW FV L.M) (hFW : FW = L.FW) (hFV : FV = L.FV)
+    (ν : L.aMDual) {x : L.aMDual} (hx : x ∈ L.aMGDual) {ι : ↥d'.G →* d.LeviQuot FW FV}
+    (hι : d.IsLeviEmbedding FW FV d' ι) (g : ↥d'.G) :
+    L.charQuot hL (ν + x) (ι g) = L.charQuot hL ν (ι g) := by
+  subst hFW hFV
+  have h2 := L.charQuot_eq_one_of_isLeviEmbedding hι hx g
+  obtain ⟨p, hp⟩ := QuotientGroup.mk_surjective (ι g)
+  rw [← hp, L.charQuot_mk] at h2 ⊢
+  rw [L.charQuot_mk, L.unitaryUnramChar_apply, L.dualPair_add_left, Circle.exp_add,
+    ← L.unitaryUnramChar_apply, ← L.unitaryUnramChar_apply, h2, mul_one]
+
 end ReducedLeviDatum
+
+/-- The stabilizer of `Z' ⊂ V₁` is a proper parabolic subgroup if `V₁` is not a hyperbolic
+plane.
+
+Three cases: `F` `p`-adic; the statement and the proof are the same over `ℝ`. -/
+theorem isProperFlagPair_stepFlag (hd : ¬ IsHypPlane d.auxData.QV) :
+    d.auxData.IsProperFlagPair (.bot _) d.isHypFrame_aux.stepFlag := fun h => by
+  have hF := d.isHypFrame_aux
+  have hQ := d.auxData.nondeg_QV
+  obtain ⟨FL, hlen, htop, hs⟩ := hF.exists_flag_splitting hQ
+  refine hs.flagStab_ne_top hQ (by omega) hd (eq_top_iff.2 fun g _ => ?_)
+  have hg : d.auxData.pair (1, g) ∈ d.auxData.whittB (.bot _) hF.stepFlag := h ▸ trivial
+  exact (mem_flagStab_iff_of_len_le_one (by omega) htop).2
+    ((mem_flagStab_iff_of_len_le_one hF.stepFlag_len hF.stepFlag_top).1 hg.2)
 
 /-! ## 3. Aligned data -/
 

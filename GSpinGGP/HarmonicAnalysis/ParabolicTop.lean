@@ -2,7 +2,6 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.LocalGroups
 import GSpinGGP.HarmonicAnalysis.ParabolicQuotient
 import GSpinGGP.HarmonicAnalysis.SmoothInd
 
@@ -78,7 +77,7 @@ namespace ParQuot
 variable {G M : Type u} [Group G] [TopologicalSpace G] [Group M] [TopologicalSpace M]
 
 /-- The projection of `P` to its quotient by a normal subgroup `N`. -/
-def ofNormal (I : IwasawaDecomp G) (N : Subgroup ↥I.P) [N.Normal] [IsTopologicalGroup G] :
+abbrev ofNormal (I : IwasawaDecomp G) (N : Subgroup ↥I.P) [N.Normal] [IsTopologicalGroup G] :
     ParQuot G (↥I.P ⧸ N) where
   toIwasawaDecomp := I
   q := QuotientGroup.mk' N
@@ -106,18 +105,9 @@ theorem exists_compactOpenSubgroup_subset [IsTopologicalGroup G] [LocallyCompact
     [T2Space G] [TotallyDisconnectedSpace G] (R : ParQuot G M) :
     ∀ U ∈ 𝓝 (1 : M), ∃ K : Subgroup M,
       IsOpen (K : Set M) ∧ IsCompact (K : Set M) ∧ (K : Set M) ⊆ U := by
-  intro U hU
   have : LocallyCompactSpace ↥R.P := R.isClosed_P.locallyCompactSpace
-  have hq := R.isOpenQuotientMap_q
-  obtain ⟨K, hKo, hKc, hKU⟩ := GSpinGGP.exists_compactOpenSubgroup_subset _
-    (hq.continuous.continuousAt.preimage_mem_nhds (by rwa [map_one]))
-  refine ⟨K.map R.q, ?_, ?_, ?_⟩
-  · rw [Subgroup.coe_map]
-    exact hq.isOpenMap _ hKo
-  · rw [Subgroup.coe_map]
-    exact hKc.image hq.continuous
-  · rintro _ ⟨k, hk, rfl⟩
-    exact hKU hk
+  exact exists_compactOpenSubgroup_subset_of_isOpenMap R.isOpenQuotientMap_q.continuous
+    R.isOpenQuotientMap_q.isOpenMap
 
 end ParQuot
 

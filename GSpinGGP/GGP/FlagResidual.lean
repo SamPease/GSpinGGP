@@ -112,66 +112,60 @@ theorem mem_flagStab_iff_residual (p : ↥(flagStab FL)) :
       rw [map_add]
       exact add_mem h2 (hi hz')
 
+omit [FiniteDimensional K V] [FiniteDimensional K V'] [Invertible (2 : K)] in
+/-- The residual flag is the flag of the chain `Z_i ∩ j(V')`. -/
+private theorem comapChainFlag_congr {n : ℕ} {Y Y' : Fin (n + 1) → Submodule K V}
+    (h : ∀ i, (Y i).comap j.toLinearMap = (Y' i).comap j.toLinearMap)
+    (hj : Function.Injective j) (hY : Monotone Y) (hY0 : Y 0 = ⊥)
+    (hYi : ∀ i, IsTotallyIsotropic Q (Y i)) (hY' : Monotone Y') (hY0' : Y' 0 = ⊥)
+    (hYi' : ∀ i, IsTotallyIsotropic Q (Y' i)) :
+    comapChainFlag j hj hY hY0 hYi = comapChainFlag j hj hY' hY0' hYi' := by
+  unfold comapChainFlag
+  simp only [h]
+
 include hQ' hF h₁ he in
-/-- `GSpin(V')` meets the unipotent radical of the flag in that of the residual flag. -/
+/-- `GSpin(V')` meets the unipotent radical of the flag in that of the residual flag: the steps of
+the flag split along `V = ⟨e, f⟩ ⊥ V'`, and the elements of `GSpin(V')` are trivial on `⟨e, f⟩`. -/
 theorem map_mem_flagUnip_iff_residual (h : GSpin Q') :
     GSpin.map j hQ' h ∈ flagUnip F₀ ↔ h ∈ flagUnip (residualFlag hQ' j F₀) := by
   have hinj := injective_of_isNondeg j hQ'
-  have hj : ∀ y, specP Q (GSpin.map j hQ' h) (j y) = j (specP Q' h y) :=
-    fun y => specP_map_apply j hQ' h y
-  have hz : ∀ z ∈ Submodule.span K (Set.range e), specP Q (GSpin.map j hQ' h) z = z :=
-    fun z hz => LinearMap.eqOn_span (f := (specP Q (GSpin.map j hQ' h) : V →ₗ[K] V))
-      (g := LinearMap.id) (by
-        rintro _ ⟨k, rfl⟩
-        exact specP_map_apply_of_orth j hQ' _ fun y => hF.polar_map_e y k) hz
-  have hsub : ∀ y, ∀ z ∈ Submodule.span K (Set.range e),
-      specP Q (GSpin.map j hQ' h) (j y + z) - (j y + z) = j (specP Q' h y - y) := fun y z hz' => by
-    rw [map_add, hj, hz z hz', map_sub, add_sub_add_right_eq_sub]
-  have hbot : ∀ i, ∀ v ∈ F₀.sub i, ∃ y, j y ∈ F₀.sub i ∧
-      ∃ z ∈ Submodule.span K (Set.range e), v = j y + z := fun i v hv => by
+  set N := LinearMap.range j.toLinearMap
+  have hfix : ∀ v ∈ IsHypFrame.span K e f, specP Q (GSpin.map j hQ' h) v = v := fun v hv =>
+    LinearMap.eqOn_span (f := (specP Q (GSpin.map j hQ' h) : V →ₗ[K] V)) (g := LinearMap.id) (by
+      rintro _ ⟨k | k, rfl⟩
+      · exact specP_map_apply_of_orth j hQ' _ fun y => ((hF.mem_iff _).1 ⟨y, rfl⟩ k).1
+      · exact specP_map_apply_of_orth j hQ' _ fun y => ((hF.mem_iff _).1 ⟨y, rfl⟩ k).2) hv
+  have hpres : ∀ v ∈ N, specP Q (GSpin.map j hQ' h) v ∈ N := by
+    rintro _ ⟨y, rfl⟩
+    exact ⟨_, (specP_map_apply j hQ' h y).symm⟩
+  have horth : ∀ u ∈ IsHypFrame.span K e f, ∀ w ∈ N, bform Q u w = 0 := fun u hu w hw =>
+    LinearMap.BilinForm.mem_orthogonal_iff.1 (mem_orthogonal_span_range_iff.2 (by
+      rintro (k | k)
+      exacts [((hF.mem_iff w).1 hw k).1, ((hF.mem_iff w).1 hw k).2])) u hu
+  have hsplit : ∀ i, F₀.sub i = F₀.sub i ⊓ IsHypFrame.span K e f ⊔ F₀.sub i ⊓ N := fun i => by
+    refine le_antisymm (fun v hv => ?_) (sup_le inf_le_left inf_le_left)
     rcases F₀.sub_eq_bot_or_le h₁ i with hi | hi
     · rw [hi, Submodule.mem_bot] at hv
-      exact ⟨0, by rw [map_zero]; exact zero_mem _, 0, zero_mem _, by rw [hv, map_zero, add_zero]⟩
-    · exact exists_eq_map_add_of_isTotallyIsotropic hF (F₀.isotropic i) (he ▸ hi) hv
-  have hle : Submodule.span K (Set.range e) ≤ F₀.top :=
-    he ▸ F₀.strictMono.monotone (Fin.le_last _)
+      exact hv ▸ zero_mem _
+    · rw [he] at hi
+      obtain ⟨y, hy, z, hz, rfl⟩ :=
+        exists_eq_map_add_of_isTotallyIsotropic hF (F₀.isotropic i) hi hv
+      exact add_mem (Submodule.mem_sup_right ⟨hy, y, rfl⟩)
+        (Submodule.mem_sup_left ⟨hi hz, Submodule.span_mono
+          (by rintro _ ⟨k, rfl⟩; exact ⟨.inl k, rfl⟩) hz⟩)
+  have hY : Monotone fun i => F₀.sub i ⊓ N := fun _ _ hi =>
+    inf_le_inf_right N (F₀.strictMono.monotone hi)
+  have hY0 : F₀.sub 0 ⊓ N = ⊥ := by rw [F₀.sub_zero, bot_inf_eq]
+  have hYi : ∀ i, IsTotallyIsotropic Q (F₀.sub i ⊓ N) := fun i v hv => F₀.isotropic i v hv.1
+  have hcm : ∀ i, (F₀.sub i).comap j.toLinearMap = (F₀.sub i ⊓ N).comap j.toLinearMap :=
+    fun i => Submodule.ext fun y => ⟨fun h => ⟨h, y, rfl⟩, And.left⟩
+  have hres : residualFlag hQ' j F₀ = comapChainFlag j hinj hY hY0 hYi :=
+    comapChainFlag_congr hcm _ _ _ _ _ _ _
   rw [mem_flagUnip_iff_flagUnipSO, mem_flagUnip_iff_flagUnipSO (F := residualFlag hQ' j F₀),
-    isNilpotent_map_sub_one_iff j hinj hQ', residualFlag, comapChainFlag,
-    IsotropicFlag.mem_flagUnipSO_ofChain_iff]
-  refine and_congr_left fun _ => ?_
-  constructor
-  · rintro ⟨hst, hgr, hor⟩
-    refine ⟨fun i y hy => ?_, fun i y hy => ?_, fun y hy => ?_⟩
-    · exact (congrArg (· ∈ F₀.sub i) (hj y)).mp (mem_flagStab_iff.1 hst i _ hy)
-    · have h2 := hgr i (j y) hy
-      rwa [hj, ← map_sub] at h2
-    · have h2 := hor (j y) fun v hv => ?_
-      · rwa [hj, ← map_sub] at h2
-      · obtain ⟨y', hy', z, hz', rfl⟩ := hbot _ v hv
-        change bform Q (j y' + z) (j y) = 0
-        rw [map_add, LinearMap.add_apply, bform_isometry j,
-          LinearMap.BilinForm.mem_orthogonal_iff.1
-            (mem_orthogonal_span_range_iff.2 (hF.polar_map_e y)) z hz', add_zero]
-        exact hy y' hy'
-  · rintro ⟨hst, hgr, hor⟩
-    refine ⟨mem_flagStab_iff.2 fun i v hv => ?_, fun i v hv => ?_, fun v hv => ?_⟩
-    · obtain ⟨y, hy, z, hz', rfl⟩ := hbot i v hv
-      have h2 := sub_mem hv hy
-      rw [add_sub_cancel_left] at h2
-      rw [map_add, hj, hz z hz']
-      exact add_mem (hst i y hy) h2
-    · obtain ⟨y, hy, z, hz', rfl⟩ := hbot i.succ v hv
-      rw [hsub y z hz']
-      exact hgr i y hy
-    · obtain ⟨_, ⟨y, rfl⟩, z, hz', rfl⟩ := hF.exists_eq_add_of_mem_orthogonal (v := v)
-        fun z hz' => hv z (hle hz')
-      refine (congrArg (· ∈ F₀.top) (hsub y z hz')).mpr (hor y fun y' hy' => ?_)
-      have h2 := hv (j y') hy'
-      change bform Q (j y') (j y + z) = 0 at h2
-      rw [map_add, bform_isometry j, bform_comm Q (j y') z,
-        LinearMap.BilinForm.mem_orthogonal_iff.1
-          (mem_orthogonal_span_range_iff.2 (hF.polar_map_e y')) z hz', add_zero] at h2
-      exact h2
+    isNilpotent_map_sub_one_iff j hinj hQ', hres,
+    mem_flagUnipSO_iff_of_fixes hF.isCompl.symm hfix hpres horth hsplit,
+    mem_flagUnipSO_comapChainFlag_iff hinj hY hY0 hYi (specP_map_apply j hQ' h)
+      fun _ => inf_le_right]
 
 include h₁ he in
 /-- **The unipotent radical of the flag in `P₁`.** -/

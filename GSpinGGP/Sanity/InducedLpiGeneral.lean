@@ -16,15 +16,11 @@ import GSpinGGP.TraceFormula.InducedLpi
   `GGPData.LpiNeZero_parInd_iff_centralCharOf` can be satisfied for every such `σ'`.
 * `exists_LpiNeZero_parInd_true_and_false`: on one datum with `dim W̃ = 2`, `dim Ṽ = 3`, both sides
   of the theorem are true for one `σ` and both are false for another.  The value of `𝓛_{σ'}` is
-  computed without the theorem.
+  computed without the theorem; the conclusions on `i_P(σ)` are deduced from the theorem itself,
+  showing that the statement is not one-sided.
 * `hypW_LpiNeZero_and_leviFactor`: an agreement of two independent computations.  For `W` a
   hyperbolic plane, `dim V = 3` and a Borel subgroup of `GSpin(V)`, both sides are true for every
   `σ` and every factor `σ'`; neither proof uses the theorem.
-* `LpiNeZero_parInd_iff_of_common_leviFactor`, `LpiNeZero_unramTwist_iff`: two induction data with a
-  common factor `σ'` have `𝓛 ≠ 0` together; in particular the twists by `ν + x` and by `ν`.
-* `htwist_of_isTempIndData`: the theorem implies the hypothesis `htwist` of
-  `GGPData.LpiNeZero_of_mult_ne_zero_of_twist_invariance`, given that the twists of a
-  square-integrable `σ` with the right central character are tempered induction data.
 
 Not covered: an infinite-dimensional `σ'`, and a computation of the left side for `r ≥ 1`
 independent of the theorem.
@@ -40,95 +36,7 @@ open GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-! ## 1. Two data with a common factor -/
-
-section Common
-
-variable {d d' : GGPData F} {D D₁ : d.ParIndData} {χ : CentralCharOn d}
-
-/-- **`𝓛 ≠ 0` depends only on the factor `σ'`**, for data with the same central character. -/
-theorem LpiNeZero_parInd_iff_of_common_leviFactor {σ' : UnitaryRep ↥d'.G}
-    (hD : d.IsTempIndData χ D) (hD₁ : d.IsTempIndData χ D₁) (hσ' : IsTempered σ')
-    (hf : d.IsLeviFactor D.FW D.FV d' D.σ σ') (hf₁ : d.IsLeviFactor D₁.FW D₁.FV d' D₁.σ σ')
-    (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum) :
-    d.LpiNeZero χ ψ IW (d.parInd D) ↔ d.LpiNeZero χ ψ IW (d.parInd D₁) := by
-  obtain ⟨IW'⟩ := d'.exists_iwasawaDatum
-  exact (LpiNeZero_parInd_iff_centralCharOf hD hσ' hf ψ IW IW').trans
-    (LpiNeZero_parInd_iff_centralCharOf hD₁ hσ' hf₁ ψ IW IW').symm
-
-/-- The characters `χ_{i(ν + x)}` and `χ_{iν}` of `P/U` agree on the image of a Levi embedding, for
-`x ∈ (a_M^G)^*`. -/
-private theorem charQuot_add_apply (L : d.ReducedLeviDatum) {FW : IsotropicFlag d.QW}
-    {FV : IsotropicFlag d.QV} (hL : d.IsLevi FW FV L.M) (hFW : FW = L.FW) (hFV : FV = L.FV)
-    (ν : L.aMDual) {x : L.aMDual} (hx : x ∈ L.aMGDual) {ι : ↥d'.G →* d.LeviQuot FW FV}
-    (hι : d.IsLeviEmbedding FW FV d' ι) (g : ↥d'.G) :
-    L.charQuot hL (ν + x) (ι g) = L.charQuot hL ν (ι g) := by
-  subst hFW hFV
-  have h2 := L.charQuot_eq_one_of_isLeviEmbedding hι hx g
-  obtain ⟨p, hp⟩ := QuotientGroup.mk_surjective (ι g)
-  rw [← hp, L.charQuot_mk] at h2 ⊢
-  rw [L.charQuot_mk, L.unitaryUnramChar_apply, L.dualPair_add_left, Circle.exp_add,
-    ← L.unitaryUnramChar_apply, ← L.unitaryUnramChar_apply, h2, mul_one]
-
-/-- A factor of the twist of `σ` by `ν` is a factor of the twist by `ν + x`. -/
-private theorem isLeviFactor_unramTwist_add (L : d.ReducedLeviDatum)
-    (hL : d.IsLevi D.FW D.FV L.M) (hFW : D.FW = L.FW) (hFV : D.FV = L.FV) {ν : L.aMDual}
-    {x : L.aMDual} (hx : x ∈ L.aMGDual) {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
-    (hι : d.IsLeviEmbedding D.FW D.FV d' ι) {σ' : UnitaryRep ↥d'.G} (T : σ'.H →ₗᵢ[ℂ] D.σ.H)
-    (hT : ∀ g v, T (σ'.ρ g v) = (D.σ.twist (L.charQuot hL ν)).ρ (ι g) (T v)) :
-    d.IsLeviFactor D.FW D.FV d' (D.σ.twist (L.charQuot hL (ν + x))) σ' :=
-  ⟨ι, hι, T, fun g v => (hT g v).trans (congrArg (fun z : Circle => (z : ℂ) • D.σ.ρ (ι g) (T v))
-    (charQuot_add_apply L hL hFW hFV ν hx hι g).symm)⟩
-
-/-- A tempered induction datum has a factor `σ'`, for some datum `d'` and some Levi embedding. -/
-private theorem exists_leviEmbedding_factor (hD : d.IsTempIndData χ D) :
-    ∃ (d' : GGPData F) (ι : ↥d'.G →* d.LeviQuot D.FW D.FV) (σ' : UnitaryRep ↥d'.G),
-      d.IsLeviEmbedding D.FW D.FV d' ι ∧ IsTempered σ' ∧
-      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) := by
-  obtain ⟨d', hd'⟩ := d.exists_leviSpec D.FW D.FV
-  obtain ⟨ι, hι⟩ := d.exists_isLeviEmbedding D.FW D.FV hd'
-  obtain ⟨σ', hσ', h⟩ := exists_leviFactor d hD hι
-  exact ⟨d', ι, σ', hι, hσ', h⟩
-
-/-- **The condition is the same for the twists by `ν + x` and by `ν`**, `x ∈ (a_M^G)^*`, given that
-both twists are tempered induction data: they have the same factor `σ'`. -/
-theorem LpiNeZero_unramTwist_iff (L : d.ReducedLeviDatum) (hL : d.IsLevi D.FW D.FV L.M)
-    (hFW : D.FW = L.FW) (hFV : D.FV = L.FV) {ν : L.aMDual} {x : L.aMDual} (hx : x ∈ L.aMGDual)
-    (h₁ : d.IsTempIndData χ (D.unramTwist L hL (ν + x)))
-    (h₀ : d.IsTempIndData χ (D.unramTwist L hL ν)) (ψ : NontrivialAddChar F)
-    (IW : d.IwasawaDatum) :
-    d.LpiNeZero χ ψ IW (d.parInd (D.unramTwist L hL (ν + x))) ↔
-      d.LpiNeZero χ ψ IW (d.parInd (D.unramTwist L hL ν)) := by
-  obtain ⟨d', ι, σ', hι, hσ', T, hT⟩ := exists_leviEmbedding_factor h₀
-  have key := LpiNeZero_parInd_iff_of_common_leviFactor (D := D.unramTwist L hL (ν + x))
-    (D₁ := D.unramTwist L hL ν) (d' := d') (σ' := σ') h₁ h₀ hσ'
-  exact key (isLeviFactor_unramTwist_add L hL hFW hFV hx hι T hT) ⟨ι, hι, T, hT⟩ ψ IW
-
-/-- **The hypothesis `htwist` of `LpiNeZero_of_mult_ne_zero_of_twist_invariance`** follows if the
-twists `σ_{iν}`, `ν ∈ i a*_{M,χ}`, are tempered induction data with central character `χ` for
-proper flags.  If the flags are not proper, `(a_M^G)^* = 0`. -/
-theorem htwist_of_isTempIndData (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
-    (h : ∀ (L : d.ReducedLeviDatum) (D : d.ParIndData) (hL : d.IsLevi D.FW D.FV L.M),
-      D.FW = L.FW → D.FV = L.FV → L.IsSquareIntegrable (D.leviRep hL) →
-      HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ)) →
-      d.IsProperFlagPair L.FW L.FV → ∀ ν ∈ L.chiSlice,
-        d.IsTempIndData χ (D.unramTwist L hL ν)) :
-    ∀ (L : d.ReducedLeviDatum) (D : d.ParIndData) (hL : d.IsLevi D.FW D.FV L.M),
-      D.FW = L.FW → D.FV = L.FV → L.IsSquareIntegrable (D.leviRep hL) →
-      HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ)) →
-      ∀ ν ∈ L.chiSlice, ∀ x : ↥L.aMGDual,
-        d.LpiNeZero χ ψ IW (d.parInd (D.unramTwist L hL (ν + x))) ↔
-          d.LpiNeZero χ ψ IW (d.parInd (D.unramTwist L hL ν)) := by
-  intro L D hL hFW hFV hsq hχ ν hν x
-  by_cases h0 : L.aMGDual = ⊥
-  · rw [show (x : L.aMDual) = 0 from (Submodule.eq_bot_iff _).1 h0 _ x.2, add_zero]
-  · have hT := h L D hL hFW hFV hsq hχ (L.isProperFlagPair_of_aMGDual_ne_bot h0)
-    exact LpiNeZero_unramTwist_iff L hL hFW hFV x.2
-      (hT _ (L.chiSlice.add_mem hν (L.aMGDual_le_chiSlice x.2))) (hT ν hν) ψ IW
-
-end Common
-
-/-! ## 2. Every `σ'` occurs -/
+/-! ## 1. Every `σ'` occurs -/
 
 section Exists
 
@@ -165,33 +73,6 @@ private theorem exists_rep_leviQuot {d' : GGPData F} {FW : IsotropicFlag d.QW}
   · rw [hΨ]
     exact (hB.map_rho_one_left g w v).symm
 
-/-- The Iwasawa decomposition `G(F) = P(F) K` for the stabilizer `P` of a pair of flags. -/
-private theorem exists_isCompact_mul_whittB (d : GGPData F) (FW : IsotropicFlag d.QW)
-    (FV : IsotropicFlag d.QV) : ∃ K : Subgroup ↥d.G, IsCompact (K : Set ↥d.G) ∧
-      ∀ g, ∃ p ∈ d.whittB FW FV, ∃ k ∈ K, g = p * k := by
-  obtain ⟨K₁, h₁, k₁⟩ := exists_isCompact_mul_flagStab d.nondeg FW
-  obtain ⟨K₂, h₂, k₂⟩ := exists_isCompact_mul_flagStab d.nondeg_QV FV
-  refine ⟨(K₁.prod K₂).map d.pairEquiv.toMulEquiv.toMonoidHom, ?_, fun g => ?_⟩
-  · rw [Subgroup.coe_map, Subgroup.coe_prod]
-    exact (h₁.prod h₂).image d.pairEquiv.continuous
-  · obtain ⟨⟨a, b⟩, rfl⟩ := d.pairEquiv.surjective g
-    obtain ⟨p, hp, k, hk, rfl⟩ := k₁ a
-    obtain ⟨q, hq, l, hl, rfl⟩ := k₂ b
-    exact ⟨d.pair (p, q), ⟨hp, hq⟩, d.pair (k, l), ⟨(k, l), ⟨hk, hl⟩, rfl⟩,
-      map_mul d.pair (p, q) (k, l)⟩
-
-/-- The stabilizer of `Z' ⊂ V₁` is a proper parabolic subgroup if `V₁` is not a hyperbolic
-plane. -/
-private theorem isProperFlagPair_stepFlag {d : GGPData F} (hd : ¬ IsHypPlane d.auxData.QV) :
-    d.auxData.IsProperFlagPair (.bot _) d.isHypFrame_aux.stepFlag := fun h => by
-  have hF := d.isHypFrame_aux
-  have hQ := d.auxData.nondeg_QV
-  obtain ⟨FL, hlen, htop, hs⟩ := hF.exists_flag_splitting hQ
-  refine hs.flagStab_ne_top hQ (by omega) hd (eq_top_iff.2 fun g _ => ?_)
-  have hg : d.auxData.pair (1, g) ∈ d.auxData.whittB (.bot _) hF.stepFlag := h ▸ trivial
-  exact (mem_flagStab_iff_of_len_le_one (by omega) htop).2
-    ((mem_flagStab_iff_of_len_le_one hF.stepFlag_len hF.stepFlag_top).1 hg.2)
-
 /-- **Every irreducible tempered `σ'` of `G̃(F)` that is trivial on `A_{G̃,H̃}(F)` is the factor of
 a tempered induction datum**, for the parabolic subgroup of the datum `(Ṽ, V₁)` with Levi factor
 `GL_{r+1} × G̃`; it is proper if `V₁` is not a hyperbolic plane. -/
@@ -212,7 +93,7 @@ theorem exists_isTempIndData_isLeviFactor (d : GGPData F) (hd : ¬ IsHypPlane d.
   have hB := isOuterTensor_outerTensor μ₁ μ₂
   obtain ⟨σ, hσ, hσ1, T, hT⟩ := exists_rep_leviQuot Ψ (μ := μ₁.outerTensor μ₂)
     ⟨hB.isIrreducible hμ₁.1 hμ₂.1, hB.weaklyContainedIn hμ₁.2 hμ₂.2⟩ hσ'
-  obtain ⟨K, hK, hmul⟩ := exists_isCompact_mul_whittB d.auxData FW FV
+  obtain ⟨K, hK, hmul⟩ := d.auxData.exists_isCompact_mul_whittB FW FV
   let D : d.auxData.ParIndData := ⟨FW, FV, K, hK, hmul, σ⟩
   have hle := d.auxData.AG_le_whittB FW FV
   obtain ⟨z, hz⟩ := schur_central σ hσ.1
@@ -244,7 +125,8 @@ theorem exists_isTempIndData_isLeviFactor (d : GGPData F) (hd : ¬ IsHypPlane d.
 /-- **Both sides true, and both sides false**, on one datum `d` with a proper parabolic subgroup:
 the factor of `D₀` is the trivial representation of `G̃(F)`, and that of `D₁` is a character
 that is not trivial on `H̃(F)`.  The statements on `σ₀`, `σ₁` are proved without the theorem on
-induction. -/
+induction; those on `d.parInd D₀`, `d.parInd D₁` are deduced from
+`LpiNeZero_parInd_iff_leviFactor`. -/
 theorem exists_LpiNeZero_parInd_true_and_false (ψ : NontrivialAddChar F) :
     ∃ (d d' : GGPData F) (D₀ D₁ : d.ParIndData) (χ₀ χ₁ : CentralCharOn d)
       (σ₀ σ₁ : UnitaryRep ↥d'.G), d.IsTempIndData χ₀ D₀ ∧ d.IsTempIndData χ₁ D₁ ∧
@@ -266,14 +148,14 @@ theorem exists_LpiNeZero_parInd_true_and_false (ψ : NontrivialAddChar F) :
   have hs₀ := centralCharOf_spec d σ₀ h₀ t₀
   have hs₁ := centralCharOf_spec d σ₁ h₁ t₁
   exact ⟨_, d, D₀, D₁, χ₀, χ₁, σ₀, σ₁, hD₀, hD₁, hf₀, hf₁, hL₀, hL₁,
-    fun IW => (LpiNeZero_parInd_iff_leviFactor hD₀ h₀ hs₀.isTemperedChi hf₀ ψ IW IW').2
+    fun IW => (LpiNeZero_parInd_iff_leviFactor hD₀ h₀.1 hs₀.isTemperedChi hf₀ ψ IW IW').2
       (hL₀ _ IW' hs₀.isTemperedChi),
     fun IW h => hL₁ _ IW' hs₁.isTemperedChi
-      ((LpiNeZero_parInd_iff_leviFactor hD₁ h₁ hs₁.isTemperedChi hf₁ ψ IW IW').1 h)⟩
+      ((LpiNeZero_parInd_iff_leviFactor hD₁ h₁.1 hs₁.isTemperedChi hf₁ ψ IW IW').1 h)⟩
 
 end Exists
 
-/-! ## 3. Two independent computations -/
+/-! ## 2. Two independent computations -/
 
 /-- **Both sides are true, by two independent computations**, for `W` a hyperbolic plane and
 `dim V = 3`: `𝓛 ≠ 0` for every `π` induced from a Borel subgroup of `GSpin(V)`, and for every
