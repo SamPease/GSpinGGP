@@ -36,11 +36,12 @@ What was tried, and the outcome:
   representations) is not formalized here, so this case is consistency, not a full verification.
 * **Conflicts.** With `cartier_admissible`: as above. With the proved
   `UnitaryRep.dense_smoothVectors`: together they give Cartier's full Corollary 2.3 on every Levi
-  quotient (`cartier_full_leviQuot`), parallel to `cartier_smoothVectors_dense_admissible` on `G(F)`. With the proved
-  `GGPData.isAdmissible_parInd`: every tempered induction datum induces an admissible
-  representation (`isAdmissible_parInd_of_isTempIndData`), which is true. With
-  `hc_character_exists_admissible` (stated on `G(F)`): at empty flags the new axiom yields its
-  hypotheses for `π ∘ e` exactly as the old axiom does (`cartier_old_admissible_of_new`). With
+  quotient (`cartier_full_leviQuot`), parallel to `cartier_smoothVectors_dense_admissible` on
+  `G(F)`. With the proved `GGPData.isAdmissible_parInd`: every tempered induction datum induces an
+  admissible representation (`isAdmissible_parInd_of_isTempIndData`), which is true. With
+  `hc_character_exists_admissible` (stated on `G(F)`): at empty flags
+  `cartier_admissible_leviQuot` yields its hypotheses for `π ∘ e` exactly as `cartier_admissible`
+  does (`cartier_old_admissible_of_new`). With
   `flath_tensor_decomposition`: no shared object (it is stated for a product of two groups, the
   Levi quotient is not presented as one).
 * **Hidden existence.** The statement contains no object defined by choice (no
