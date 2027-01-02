@@ -125,6 +125,10 @@ import GSpinGGP.GGP.PairOfSpaces
 import GSpinGGP.GGP.ParabolicQuotientTempered
 import GSpinGGP.TraceFormula.PairLpi
 import GSpinGGP.TraceFormula.PairInduction
+import GSpinGGP.GGP.FlagResidual
+import GSpinGGP.HarmonicAnalysis.ParabolicCommute
+import GSpinGGP.TraceFormula.FrameCommute
+import GSpinGGP.TraceFormula.FrameRemoval
 import GSpinGGP.HarmonicAnalysis.ParabolicStages
 import GSpinGGP.HarmonicAnalysis.GLBlock
 import GSpinGGP.GGP.GLBlockTempered
