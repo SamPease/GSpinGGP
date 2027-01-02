@@ -9,11 +9,13 @@ import GSpinGGP.GGP.Levi
 # Outer tensor products and isomorphisms of topological groups
 
 * `IsOuterTensor.comapCME`: transport of `σ ∘ j = μ ⊠ π` along an isomorphism `L' ≃ L`.
+* `IsOuterTensor.comapCME_right`: the same along isomorphisms `C' ≃ C` and `N ≃ L`.
+* `UnitaryRep.swap`: exchange of the two factors of `A × B`.
 * `IsOuterTensor.weaklyContainedIn_of_isHomeomorph`: `σ ≺ λ_L` if `σ ∘ j = μ ⊠ π` for an isomorphism
   `j : A × C → L` of topological groups, `μ ≺ λ_A` and `π ≺ λ_C`.
 
-The first holds for all topological groups, the second for locally compact Hausdorff groups with `A`
-and `C` second countable.
+The statement on weak containment is for locally compact Hausdorff groups with `A` and `C` second
+countable; the others hold for all topological groups.
 -/
 
 noncomputable section
@@ -59,5 +61,20 @@ theorem IsOuterTensor.weaklyContainedIn_of_isHomeomorph {A C L : Type u}
   have h := hB.comapCME e
   rw [he] at h
   exact (weaklyContainedIn_comapCME_iff e σ).1 (h.weaklyContainedIn hμ hπ)
+
+/-- Transport of an outer tensor product along `C' ≃ C` and the corresponding `N ≃ L`. -/
+theorem IsOuterTensor.comapCME_right.{a, v, w} {A : Type a} {C C' : Type v} {L N : Type w}
+    [Group A] [TopologicalSpace A] [Group C] [TopologicalSpace C] [Group C'] [TopologicalSpace C']
+    [Group L] [TopologicalSpace L] [Group N] [TopologicalSpace N]
+    {j : A × C →* L} {μ : UnitaryRep A} {π : UnitaryRep C} {σ : UnitaryRep L}
+    {B : μ.H →ₗ[ℂ] π.H →ₗ[ℂ] σ.H} (hB : IsOuterTensor j μ π σ B) {i : C' ≃ₜ* C} {T : N ≃ₜ* L}
+    {Θ : A × C' →* N} (hT : ∀ x, T (Θ x) = j (x.1, i x.2)) :
+    IsOuterTensor Θ μ (π.comapCME i) (σ.comapCME T) B :=
+  ⟨hB.inner_map, hB.dense, fun a c w v =>
+    (congrArg (fun m => σ.ρ m (B w v)) (hT (a, c))).trans (hB.map_rho a (i c) w v)⟩
+
+/-- The representation `(b, a) ↦ ρ(a, b)` of `B × A`. -/
+abbrev UnitaryRep.swap {A B : Type u} [Group A] [TopologicalSpace A] [Group B] [TopologicalSpace B]
+    (ρ : UnitaryRep (A × B)) : UnitaryRep (B × A) := ρ.comapCME (swapCME B A)
 
 end GSpinGGP
