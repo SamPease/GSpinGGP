@@ -18,13 +18,13 @@ What was tried, and the outcome:
   unitary representation of any topological group has admissible smooth part
   (`isAdmissible_smoothRep_of_finiteDimensional`, without the axiom): the axiom has content only in
   infinite dimension.
-* **Empty flags: agreement with `cartier_smoothVectors_dense_admissible`.** For empty flags
+* **Empty flags: agreement with `cartier_admissible`.** For empty flags
   `P = G` and `U = 1` (`whittB_emptyFlag`, `whittU_emptyFlag`), so `G` itself is a Levi subgroup
   (`isLevi_top_emptyFlag`) and `G(F) ≃ₜ* P/U` (`emptyFlagEquiv`). Admissibility and irreducibility
   transport along this isomorphism (`isAdmissible_smoothRep_comapCME_iff`,
-  `UnitaryRep.isIrreducible_comapCME`), so there the new axiom follows from the old one
-  (`cartier_admissible_emptyFlag_of_old`, which does not use the new axiom) and the admissibility
-  half of the old one follows from the new one (`cartier_old_admissible_of_new`): the two agree.
+  `UnitaryRep.isIrreducible_comapCME`), so there the Levi axiom follows from `cartier_admissible`
+  (`cartier_admissible_emptyFlag_of_old`, which does not use `cartier_admissible_leviQuot`) and
+  `cartier_admissible` follows from the Levi axiom (`cartier_old_admissible_of_new`): the two agree.
   On `toyD` (`W = 0`, `V` a line, Witt index `0`) the empty flags are the full flags, and the
   axiom's instance there is verified for the trivial representation (`toyD_cartier_levi_check`).
 * **A torus Levi.** At `Sanity.hypVData` (`V` a hyperbolic plane) with full flags, `F_V` a line,
@@ -34,9 +34,9 @@ What was tried, and the outcome:
   `isAdmissible_smoothRep_of_finiteDimensional` for all of them). That every irreducible unitary
   representation of a commutative group is a character (Schur's lemma for unitary
   representations) is not formalized here, so this case is consistency, not a full verification.
-* **Conflicts.** With `cartier_smoothVectors_dense_admissible`: as above. With the proved
+* **Conflicts.** With `cartier_admissible`: as above. With the proved
   `UnitaryRep.dense_smoothVectors`: together they give Cartier's full Corollary 2.3 on every Levi
-  quotient (`cartier_full_leviQuot`), the shape of the axiom for `G(F)`. With the proved
+  quotient (`cartier_full_leviQuot`), parallel to `cartier_smoothVectors_dense_admissible` on `G(F)`. With the proved
   `GGPData.isAdmissible_parInd`: every tempered induction datum induces an admissible
   representation (`isAdmissible_parInd_of_isTempIndData`), which is true. With
   `hc_character_exists_admissible` (stated on `G(F)`): at empty flags the new axiom yields its
@@ -138,7 +138,7 @@ theorem isAdmissible_parInd_of_isTempIndData (d : GGPData F) {η : CentralCharOn
     {D : d.ParIndData} (hD : d.IsTempIndData η D) : IsAdmissible (d.parInd D) :=
   d.isAdmissible_parInd D hD.isAdmissible_σ
 
-/-! ### Empty flags: agreement with `cartier_smoothVectors_dense_admissible` -/
+/-! ### Empty flags: agreement with `cartier_admissible` -/
 
 variable (d : GGPData F)
 
@@ -163,17 +163,16 @@ theorem isLevi_top_emptyFlag : d.IsLevi (emptyFlag d.QW) (emptyFlag d.QV) ⊤ :=
 def emptyFlagEquiv : ↥d.G ≃ₜ* d.LeviQuot (emptyFlag d.QW) (emptyFlag d.QV) :=
   d.emptyFlagEquivOfLenZero _ _ rfl rfl
 
-/-- **(C) The new axiom at empty flags follows from `cartier_smoothVectors_dense_admissible`**
+/-- **(C) `cartier_admissible_leviQuot` at empty flags follows from `cartier_admissible`**
 (this proof does not use `cartier_admissible_leviQuot`). -/
 theorem cartier_admissible_emptyFlag_of_old
     (π : UnitaryRep (d.LeviQuot (emptyFlag d.QW) (emptyFlag d.QV))) (hπ : π.IsIrreducible) :
     (smoothRep π).IsAdmissible :=
   (isAdmissible_smoothRep_comapCME_iff (emptyFlagEquiv d) π).1
-    (cartier_smoothVectors_dense_admissible d _
-      ((UnitaryRep.isIrreducible_comapCME (emptyFlagEquiv d) π).2 hπ)).2
+    (cartier_admissible d _
+      ((UnitaryRep.isIrreducible_comapCME (emptyFlagEquiv d) π).2 hπ))
 
-/-- **(C) The admissibility half of `cartier_smoothVectors_dense_admissible` follows from the new
-axiom** at empty flags. -/
+/-- **(C) `cartier_admissible` follows from `cartier_admissible_leviQuot`** at empty flags. -/
 theorem cartier_old_admissible_of_new (π : UnitaryRep ↥d.G) (hπ : π.IsIrreducible) :
     (smoothRep π).IsAdmissible :=
   (isAdmissible_smoothRep_comapCME_iff (emptyFlagEquiv d).symm π).1
