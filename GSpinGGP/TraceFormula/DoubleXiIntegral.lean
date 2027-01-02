@@ -19,7 +19,8 @@ Let `f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)`, `f' ∈ 𝒞(G(F))` and
   with `𝓛_π(π(x) π(f) π(y)⁻¹)`; this is the formula for `K²_{f,f'}(x, y)` in Thesis Prop.
   10.3.1(iii).
 * `ChiPlancherel.integral_integral_kernelA_eq_spectralIntegral`: the same with the left side written
-  as an iterated integral over `H(F)/A_{G,H}(F)`; both integrals converge absolutely.
+  as an iterated integral over `H(F)/A_{G,H}(F)`; both integrals and the right side converge
+  absolutely.
 
 **Proof** (Beuzart-Plessis, pp. 166–167).  The operator of `K^A_{f,f'}(g⁻¹, ·)` on `π` is
 `π(\bar{f'})^* π(g⁻¹) π(f)` (`HasWeakOpChi.kernelA`), so by Lemma 9.2.3(iv) the inner integral is
@@ -35,7 +36,7 @@ Over `ℝ` and `ℂ` this is a hypothesis on `f`, and the statements and the pro
 noncomputable section
 
 open MeasureTheory
-open scoped ComplexConjugate InnerProductSpace ContDiff
+open scoped ComplexConjugate
 
 namespace GSpinGGP.GGPData
 
@@ -109,7 +110,7 @@ variable (A : ChiPlancherel χ m) (ψ : NontrivialAddChar F) {IW : d.IwasawaDatu
 
 /-- Lemma 9.2.3(iv) for a finite sum of wave packets of sections `T i`, `i ∈ S`: the integral of
 `Φ(π)`, if `Φ(π_ν) = 𝓛_π(T i(ν))` on the slices of the orbits of `S` and `0` on the others. -/
-private theorem xiIntegral_sum_wavePacketChi [m.IsHaarMeasure] (IW : d.IwasawaDatum)
+private theorem xiIntegral_sum_wavePacketChi (IW : d.IwasawaDatum)
     {S : Finset A.ι} {T : ∀ i, (A.orbit i).Section}
     (hT : ∀ i ∈ S, (A.orbit i).IsSmoothSectionChi (T i)) {Φ : UnitaryRep ↥d.G → ℂ}
     (h1 : ∀ i ∈ S, ∀ ν ∈ (A.orbit i).L.chiSlice,
@@ -197,7 +198,7 @@ private theorem exists_sections_kernelA [m.IsHaarMeasure] (hf : f ∈ d.HCSchwar
 
 /-- The first application of Lemma 9.2.3(iv): `𝒫_{H,ξ}(K^A_{f,f'}(g⁻¹, ·))` is, as a function of
 `g`, the sum of the wave packets of the sections `T i` of `exists_sections_kernelA`. -/
-private theorem xiIntegral_kernelA_eq_sum [m.IsHaarMeasure] (hf : f ∈ d.HCSchwartzChi χ IW)
+private theorem xiIntegral_kernelA_eq_sum (hf : f ∈ d.HCSchwartzChi χ IW)
     (hf' : LocalIsSchwartz F IW.xiHC d.logNormG f') {S : Finset A.ι}
     {T : ∀ i, (A.orbit i).Section} (g : ↥d.G)
     (h1 : ∀ i ∈ S, ∀ ν ∈ (A.orbit i).L.chiSlice,
@@ -275,8 +276,9 @@ theorem xiIntegral_xiIntegral_kernelA_translate [m.IsHaarMeasure]
 /-- **The iterated integral of Thesis Prop. 10.3.1(iii)**, and of Lemma 9.2.3(v) at `x = y = 1`:
 `∫ (∫ K^A_{f,f'}(h⁻¹ x, h' y) ξ(h') dh') ξ(h) dh
   = ∫_{𝒳_temp(G, χ)} 𝓛_π(π(x) π(f) π(y)⁻¹) conj 𝓛_π(π(\bar{f'})) μ(π) dπ`,
-both integrals being over `H(F)/A_{G,H}(F)` and absolutely convergent, in this order.  For
-`x = y = 1` the left side is `∫ ∫ ∫_{G(F)} f(h g h') f'(g) dg ξ(h') dh' ξ(h) dh`.
+both integrals on the left being over `H(F)/A_{G,H}(F)` and absolutely convergent, in this order,
+and the right side converging absolutely.  For `x = y = 1` the left side is
+`∫ ∫ ∫_{G(F)} f(h g h') f'(g) dg ξ(h') dh' ξ(h) dh`.
 
 Three cases: `F` `p`-adic; over `ℝ` and `ℂ` for `f` with compactly supported Fourier transform. -/
 theorem integral_integral_kernelA_eq_spectralIntegral [m.IsHaarMeasure]
@@ -288,16 +290,18 @@ theorem integral_integral_kernelA_eq_spectralIntegral [m.IsHaarMeasure]
       ((Quotient.out q : ↥d.H) * y) * d.xi ψ.toAddChar (Quotient.out q)) Measure.haar) ∧
     Integrable (fun q : d.HmodAGH => K₁ (Quotient.out q : ↥d.H) *
       d.xi ψ.toAddChar (Quotient.out q)) Measure.haar ∧
+    A.SpectralIntegrable (fun π => d.LpiOp χ ψ IW π (π.ρ x ∘L opOfChi m π f ∘L π.ρ y⁻¹) *
+      conj (d.LpiOp χ ψ IW π (opOfSchwartz π fun g => conj (f' g)))) ∧
     ∫ q : d.HmodAGH, K₁ (Quotient.out q : ↥d.H) * d.xi ψ.toAddChar (Quotient.out q) ∂Measure.haar =
       A.spectralIntegral fun π => d.LpiOp χ ψ IW π (π.ρ x ∘L opOfChi m π f ∘L π.ρ y⁻¹) *
         conj (d.LpiOp χ ψ IW π (opOfSchwartz π fun g => conj (f' g))) := by
   intro K₁
-  obtain ⟨h1, -, h3⟩ := A.xiIntegral_xiIntegral_kernelA_translate ψ hf hf' x y
+  obtain ⟨h1, h2, h3⟩ := A.xiIntegral_xiIntegral_kernelA_translate ψ hf hf' x y
   have h0 (g : ↥d.G) : (fun g' => d.kernelA f f' (g⁻¹ * x) (g' * y)) ∈ d.HCSchwartzChi χ IW := by
     simpa only [inv_one, one_mul] using
       translate_mem_HCSchwartzChi (kernelA_mem_HCSchwartzChi hf hf' (g⁻¹ * x)) 1 y
   obtain ⟨h4, h5, h6⟩ := integral_integral_eq_xiIntegral ψ h0 h1
-  exact ⟨h4, h5, h6.trans h3⟩
+  exact ⟨h4, h5, h2, h6.trans h3⟩
 
 end ChiPlancherel
 
