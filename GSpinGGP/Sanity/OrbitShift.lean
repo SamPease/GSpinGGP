@@ -113,7 +113,7 @@ theorem exists_shiftSection_ne_zero {d : GGPData F} {μ : ∀ X : d.OrbitDatum, 
     rw [← hUop, h0]
     exact (map_zero U).symm
   · rw [h0] at h1
-    exact hasWeakOp_unique h1 fun v _ w _ => by simp
+    exact h1.unique fun v _ w _ => by simp
   · rw [hw]
     have h2 := @HasWeakOp.of_equiv F _ _ d (X.rep (ν₀ + ν)) ((X.shift ν₀).rep ν)
     have h3 := h2 U hU (f := X.wavePacket (μ X) T) (S := X.op T (ν₀ + ν))

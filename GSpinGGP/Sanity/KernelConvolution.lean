@@ -40,7 +40,7 @@ namespace GSpinGGP.Sanity
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 /-- `i 1_K ∈ 𝒞(G(F))` for a compact open subgroup `K`. -/
-private theorem localIsSchwartz_indicator {d : GGPData F} (IW : d.IwasawaDatum)
+theorem localIsSchwartz_indicator {d : GGPData F} (IW : d.IwasawaDatum)
     {K : Subgroup ↥d.G} (hKo : IsOpen (K : Set ↥d.G)) (hKc : IsCompact (K : Set ↥d.G)) :
     LocalIsSchwartz F IW.xiHC d.logNormG ((K : Set ↥d.G).indicator fun _ => Complex.I) := by
   refine localIsSchwartz_iff.2 ⟨⟨K, hKo, hKc, fun k hk g => ?_⟩, fun n => ?_⟩
@@ -209,12 +209,12 @@ private instance : FiniteDimensional ℂ (charRep (toyChar (F := F))).H :=
 /-- The element `g₀` with `ω(g₀) = i`. -/
 def toyElt : ↥(𝕋).G := (𝕋).scalarPair (testUnit F) 1
 
-private theorem toyChar_toyElt : (toyChar (toyElt (F := F)) : ℂ) = Complex.I :=
+theorem toyChar_toyElt : (toyChar (toyElt (F := F)) : ℂ) = Complex.I :=
   (congrArg Subtype.val (DFunLike.congr_fun (testChi_chiW (𝕋)) (testUnit F))).trans
     testEta_testUnit
 
 /-- `ω⁻¹ ∈ 𝒞(A_G(F)\G(F), χ⁻¹)` for `χ = testChi`: the quotient `A_G(F)\G(F)` is a point. -/
-private theorem toyChar_inv_mem (IW : (𝕋).IwasawaDatum) :
+theorem toyChar_inv_mem (IW : (𝕋).IwasawaDatum) :
     (fun g => (((toyChar g)⁻¹ : Circle) : ℂ)) ∈ (𝕋).HCSchwartzChi (testChi (𝕋)) IW := by
   have := totallyDisconnectedSpace_subgroup F (𝕋).ambient (𝕋).G
   obtain ⟨U, hU, hUχ⟩ := mem_nhds_subtype _ _ _ |>.1 (testChi (𝕋)).eventually_eq_one

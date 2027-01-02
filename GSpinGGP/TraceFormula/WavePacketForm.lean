@@ -349,7 +349,7 @@ variable {D : d.ParIndData} {L : d.ReducedLeviDatum} {hL : d.IsLevi D.FW D.FV L.
   {χ : CentralCharOn d} {T : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H}
 
 /-- The representations `π_ν`, `ν ∈ L.chiSlice`, are tempered with central character `χ`. -/
-private theorem isTemperedChi_unramTwist (hsq : L.IsSquareIntegrable (D.leviRep hL))
+theorem isTemperedChi_unramTwist (hsq : L.IsSquareIntegrable (D.leviRep hL))
     (hχ : HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ)))
     {ν : L.aMDual} (hν : ν ∈ L.chiSlice) :
     d.IsTemperedChi χ (d.parInd (D.unramTwist L hL ν)) :=

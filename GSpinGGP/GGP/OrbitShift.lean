@@ -54,6 +54,14 @@ theorem HasWeakOp.of_equiv {π π' : UnitaryRep ↥d.G} (U : π.H ≃ₗᵢ[ℂ]
   simp only [h2, hU, ← hS, U.apply_symm_apply] at h1
   exact h1
 
+/-- **The operator `π(f)` is determined by its coefficients**, as the smooth vectors are dense. -/
+theorem HasWeakOp.unique {π : UnitaryRep ↥d.G} {f : ↥d.G → ℂ} {S S' : π.H →L[ℂ] π.H}
+    (h : HasWeakOp π f S) (h' : HasWeakOp π f S') : S = S' := by
+  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
+  have hd := dense_smoothVectors_of_compactOpen
+    (fun _ hU => exists_compactOpenSubgroup_subset (G₀ := ↥d.G) _ hU) π
+  exact hd.clm_ext_of_inner hd fun v hv w hw => (h v hv w hw).2.symm.trans (h' v hv w hw).2
+
 section Conj
 
 variable {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup E']

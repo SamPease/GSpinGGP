@@ -43,14 +43,6 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
 /-! ## 1. Operators in the weak sense -/
 
-/-- `π(f)` is determined by the coefficients of smooth vectors. -/
-theorem hasWeakOp_unique {π : UnitaryRep ↥d.G} {f : ↥d.G → ℂ} {S S' : π.H →L[ℂ] π.H}
-    (h : HasWeakOp π f S) (h' : HasWeakOp π f S') : S = S' := by
-  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
-  have hd := dense_smoothVectors_of_compactOpen
-    (fun _ hU => exists_compactOpenSubgroup_subset (G₀ := ↥d.G) _ hU) π
-  exact hd.clm_ext_of_inner hd fun v hv w hw => (h v hv w hw).2.symm.trans (h' v hv w hw).2
-
 /-- `π(∑ f_i) = ∑ π(f_i)`; the sum `R` of the operators is given by its values. -/
 theorem hasWeakOp_sum {ι : Type*} {π : UnitaryRep ↥d.G} (s : Finset ι) {f : ι → ↥d.G → ℂ}
     {S : ι → π.H →L[ℂ] π.H} (h : ∀ i ∈ s, HasWeakOp π (f i) (S i)) {R : π.H →L[ℂ] π.H}
@@ -154,7 +146,7 @@ theorem false_of_vanishing_on_same_orbit (IW : d.IwasawaDatum)
   obtain ⟨f, hf, hf0⟩ := exists_localIsSchwartz_ne_zero IW
   obtain ⟨S, T, hS, hT, hfS⟩ := h4 f hf
   refine hf0 (funext fun g => (hfS g).trans (Finset.sum_eq_zero fun X hX => ?_))
-  rw [wavePacket_eq_zero_of_op fun ν => hasWeakOp_unique (h1 X (hS hX) _ (hT X hX) ν)
+  rw [wavePacket_eq_zero_of_op fun ν => HasWeakOp.unique (h1 X (hS hX) _ (hT X hX) ν)
     (h3 X (hS hX) X (hS hX) _ (hT X hX) ν), Pi.zero_apply]
 
 /-- **(N) `f ∈ 𝒞(G(F))` cannot be dropped in part 4**: with part 1 it would make every function on
@@ -249,7 +241,7 @@ theorem eq_of_isEquivalent (h : IsPlancherel d μ Θ) {X Y : d.OrbitDatum} (hX :
     (hXY : (X.rep ν).IsEquivalent (Y.rep ν')) : X = Y := by
   by_contra hne
   obtain ⟨T, hT, hT0⟩ := exists_isSmoothSection_op_ne_zero X ν
-  exact hT0 (hasWeakOp_unique ((h.2.1 X _ hT).2 ν)
+  exact hT0 (HasWeakOp.unique ((h.2.1 X _ hT).2 ν)
     (hasWeakOp_zero_of_isEquivalent hXY (h.2.2.2.1 X hX Y hY hne _ hT ν')))
 
 /-! ## 5. Instances -/

@@ -125,6 +125,18 @@ theorem HasGrowth.smul (a : ℂ) (hf : HasGrowth Ξ σ n f) : HasGrowth Ξ σ n 
   rw [← mul_assoc]
   exact hC ⟨g, rfl⟩
 
+theorem HasDecay.add (hΞ : ∀ g, 0 ≤ Ξ g) (hσ : ∀ g, 0 ≤ σ g) (hf : HasDecay Ξ σ n f)
+    (hf' : HasDecay Ξ σ n f') : HasDecay Ξ σ n (f + f') := by
+  obtain ⟨C, hC⟩ := hf
+  obtain ⟨C', hC'⟩ := hf'
+  refine ⟨C + C', Set.forall_mem_range.2 fun g => ?_⟩
+  refine le_trans ?_ (add_le_add (hC ⟨g, rfl⟩) (hC' ⟨g, rfl⟩))
+  have h1 := inv_nonneg.2 (hΞ g)
+  have h2 := pow_nonneg (hσ g) n
+  simp only [← add_mul]
+  gcongr
+  exact norm_add_le _ _
+
 theorem HasDecay.smul (a : ℂ) (hf : HasDecay Ξ σ n f) : HasDecay Ξ σ n (a • f) := by
   obtain ⟨C, hC⟩ := hf
   refine ⟨‖a‖ * C, ?_⟩
@@ -342,6 +354,15 @@ theorem IsSchwartz.smul (a : ℂ) (hf : IsSchwartz L Ξ σ f) : IsSchwartz L Ξ 
   refine ⟨(a • ContinuousLinearMap.id ℝ ℂ).contDiff.contMDiff.comp hf.1, fun Xs Ys n => ?_⟩
   rw [leftDerivWord, derivWord_smul, rightDerivWord, derivWord_smul]
   exact (hf.2 Xs Ys n).smul a
+
+theorem IsSchwartz.add (hΞ : ∀ g, 0 ≤ Ξ g) (hσ : ∀ g, 0 ≤ σ g) (hf : IsSchwartz L Ξ σ f)
+    (hf' : IsSchwartz L Ξ σ f') : IsSchwartz L Ξ σ (f + f') := by
+  refine ⟨hf.1.add hf'.1, fun Xs Ys n => ?_⟩
+  have h := fun {f₀ : G → ℂ} (h₀ : ContMDiff 𝓘(ℝ, L.E) 𝓘(ℝ, ℂ) ∞ f₀) =>
+    contMDiff_derivWord L contMDiff_mulRightInvariantVectorField_infty h₀ Ys
+  rw [leftDerivWord, derivWord_add L contMDiff_mulRightInvariantVectorField_infty hf.1 hf'.1,
+    rightDerivWord, derivWord_add L contMDiff_mulInvariantVectorField_infty (h hf.1) (h hf'.1)]
+  exact (hf.2 Xs Ys n).add hΞ hσ (hf'.2 Xs Ys n)
 
 /-- The zero function is a weak Schwartz function. -/
 theorem IsWeakSchwartzOfDegree.zero (L : RealLieStructure G) (Ξ σ : G → ℝ) (n : ℕ) :
@@ -593,6 +614,21 @@ theorem LocalIsSchwartz.smul (a : ℂ) (hf : LocalIsSchwartz F Ξ σ f) :
   · cases hL : archLieStructure? F G with
     | none => rw [hL] at hf; exact hf
     | some L => rw [hL] at hf; exact LieRep.IsSchwartz.smul a hf
+
+theorem LocalIsSchwartz.add (hΞ : ∀ g, 0 ≤ Ξ g) (hσ : ∀ g, 0 ≤ σ g)
+    (hf : LocalIsSchwartz F Ξ σ f) (hf' : LocalIsSchwartz F Ξ σ f') :
+    LocalIsSchwartz F Ξ σ (f + f') := by
+  unfold LocalIsSchwartz at hf hf' ⊢
+  split_ifs at hf hf' ⊢
+  · have := isTopologicalRing_of_moduleTopology F A
+    obtain ⟨⟨K₁, h₁o, h₁c, h₁⟩, hn⟩ := hf
+    obtain ⟨⟨K₂, h₂o, -, h₂⟩, hm⟩ := hf'
+    exact ⟨⟨K₁ ⊓ K₂, h₁o.inter h₂o, h₁c.inter_right (K₂.isClosed_of_isOpen h₂o), fun k hk g =>
+      ⟨congrArg₂ (· + ·) (h₁ k hk.1 g).1 (h₂ k hk.2 g).1,
+        congrArg₂ (· + ·) (h₁ k hk.1 g).2 (h₂ k hk.2 g).2⟩⟩, fun n => (hn n).add hΞ hσ (hm n)⟩
+  · cases hL : archLieStructure? F G with
+    | none => rw [hL] at hf; exact hf
+    | some L => rw [hL] at hf hf'; exact LieRep.IsSchwartz.add hΞ hσ hf hf'
 
 /-! #### Monotonicity in the weight `Ξ` -/
 
